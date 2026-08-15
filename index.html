@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>聖經筆記</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;600;700&family=Noto+Sans+TC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <h1 class="site-title">聖經筆記</h1>
+      <nav class="view-tabs" role="tablist">
+        <button class="tab active" data-view="bible" role="tab" aria-selected="true">經文</button>
+        <button class="tab" data-view="notes" role="tab" aria-selected="false">全部筆記</button>
+      </nav>
+      <button type="button" id="btn-new-note" class="btn-primary">＋ 新增筆記</button>
+    </div>
+    <div class="toolbar">
+      <div class="search-bar">
+        <input type="search" id="search-input" placeholder="搜尋筆記…" autocomplete="off" />
+        <button type="button" id="search-clear" class="search-clear" hidden aria-label="清除搜尋">×</button>
+      </div>
+      <div class="filter-group">
+        <div class="filter-row-head">
+          <span class="filter-label">分類</span>
+          <button type="button" id="btn-manage-categories" class="btn-link">管理</button>
+        </div>
+        <div class="filter-chips" id="category-filters"></div>
+      </div>
+      <div class="filter-group" id="tag-filter-row">
+        <div class="filter-row-head">
+          <span class="filter-label">標籤</span>
+          <button type="button" id="btn-manage-tags" class="btn-link">管理</button>
+        </div>
+        <div class="filter-chips" id="tag-filters"></div>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-layout">
+    <!-- 經文瀏覽視圖 -->
+    <section id="view-bible" class="view active">
+      <aside class="sidebar sidebar-books">
+        <h2 class="sidebar-title">書卷</h2>
+        <input type="search" id="book-filter" class="book-filter" placeholder="篩選書卷…" autocomplete="off" />
+        <div class="testament-group">
+          <h3>舊約</h3>
+          <ul id="book-list-ot" class="book-list"></ul>
+        </div>
+        <div class="testament-group">
+          <h3>新約</h3>
+          <ul id="book-list-nt" class="book-list"></ul>
+        </div>
+      </aside>
+
+      <article class="scripture-panel">
+        <div class="scripture-header">
+          <h2 id="chapter-title">請選擇書卷與章</h2>
+          <div id="chapter-nav" class="chapter-nav"></div>
+        </div>
+        <div id="scripture-content" class="scripture-content">
+          <p class="placeholder">從左側選擇書卷，再點選章節開始閱讀。</p>
+        </div>
+      </article>
+
+      <aside class="sidebar sidebar-notes">
+        <div class="sidebar-notes-header">
+          <h2 class="sidebar-title">本章筆記 <span id="related-count" class="badge">0</span></h2>
+          <button type="button" id="btn-new-note-chapter" class="btn-text" title="為本章新增筆記">＋</button>
+        </div>
+        <div id="related-notes" class="notes-list compact"></div>
+      </aside>
+    </section>
+
+    <!-- 全部筆記視圖 -->
+    <section id="view-notes" class="view">
+      <div class="notes-browser">
+        <div class="notes-browser-header">
+          <div>
+            <h2>全部筆記</h2>
+            <p id="notes-result-count" class="result-count"></p>
+          </div>
+          <button type="button" id="btn-new-note-list" class="btn-primary">＋ 新增筆記</button>
+        </div>
+        <div id="all-notes" class="notes-list"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 筆記詳情 Modal -->
+  <dialog id="note-modal" class="note-modal">
+    <div class="modal-inner">
+      <button type="button" class="modal-close" id="modal-close" aria-label="關閉">×</button>
+      <div id="modal-content"></div>
+    </div>
+  </dialog>
+
+  <!-- 新增／編輯筆記 Modal -->
+  <dialog id="note-form-modal" class="note-modal note-form-modal">
+    <div class="modal-inner">
+      <button type="button" class="modal-close" id="form-modal-close" aria-label="關閉">×</button>
+      <h2 id="form-modal-title" class="form-title">新增筆記</h2>
+      <form id="note-form" class="note-form">
+        <input type="hidden" id="form-note-id" value="" />
+
+        <label class="form-field">
+          <span>標題</span>
+          <input type="text" id="form-title" required maxlength="120" placeholder="筆記標題" />
+        </label>
+
+        <label class="form-field">
+          <span>內容</span>
+          <textarea id="form-content" required rows="6" placeholder="靈修、崇拜或查經筆記…"></textarea>
+        </label>
+
+        <fieldset class="form-fieldset">
+          <legend>經文引用</legend>
+          <div class="form-row">
+            <label class="form-field grow">
+              <span>書卷</span>
+              <select id="form-book" required></select>
+            </label>
+            <label class="form-field">
+              <span>章</span>
+              <input type="number" id="form-chapter" required min="1" max="150" />
+            </label>
+            <label class="form-field">
+              <span>節起</span>
+              <input type="number" id="form-verse-start" min="1" max="176" placeholder="可空" />
+            </label>
+            <label class="form-field">
+              <span>節迄</span>
+              <input type="number" id="form-verse-end" min="1" max="176" placeholder="可空" />
+            </label>
+          </div>
+        </fieldset>
+
+        <fieldset class="form-fieldset">
+          <legend>分類</legend>
+          <div id="form-categories" class="form-checkboxes"></div>
+          <div class="inline-add">
+            <input type="text" id="inline-cat-name" maxlength="40" placeholder="新分類名稱" />
+            <input type="color" id="inline-cat-color" value="#6B8E6B" title="顏色" />
+            <button type="button" id="inline-cat-add" class="btn-secondary">新增</button>
+          </div>
+        </fieldset>
+
+        <fieldset class="form-fieldset" id="form-tags-fieldset">
+          <legend>標籤</legend>
+          <div id="form-tags" class="form-checkboxes"></div>
+          <div class="inline-add">
+            <input type="text" id="inline-tag-name" maxlength="40" placeholder="新標籤名稱" />
+            <input type="color" id="inline-tag-color" value="#4A6FA5" title="顏色" />
+            <button type="button" id="inline-tag-add" class="btn-secondary">新增</button>
+          </div>
+        </fieldset>
+
+        <label class="form-field">
+          <span>日期</span>
+          <input type="date" id="form-date" required />
+        </label>
+
+        <p id="form-error" class="form-error" hidden></p>
+
+        <div class="form-actions">
+          <button type="button" id="form-cancel" class="btn-secondary">取消</button>
+          <button type="submit" class="btn-primary">儲存</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- 管理分類／標籤 Modal -->
+  <dialog id="manage-modal" class="note-modal manage-modal">
+    <div class="modal-inner">
+      <button type="button" class="modal-close" id="manage-modal-close" aria-label="關閉">×</button>
+      <h2 id="manage-modal-title" class="form-title">管理</h2>
+      <div class="manage-toolbar">
+        <button type="button" id="btn-manage-add" class="btn-primary">＋ 新增</button>
+      </div>
+      <div id="manage-list" class="manage-list"></div>
+      <p class="storage-hint">分類與標籤同樣儲存在此瀏覽器的 localStorage</p>
+    </div>
+  </dialog>
+
+  <!-- 新增／編輯 分類或標籤 Modal -->
+  <dialog id="meta-form-modal" class="note-modal note-form-modal">
+    <div class="modal-inner">
+      <button type="button" class="modal-close" id="meta-form-close" aria-label="關閉">×</button>
+      <h2 id="meta-form-title" class="form-title">新增</h2>
+      <form id="meta-form" class="note-form">
+        <input type="hidden" id="meta-form-kind" value="" />
+        <input type="hidden" id="meta-form-id" value="" />
+        <label class="form-field">
+          <span>名稱</span>
+          <input type="text" id="meta-form-name" required maxlength="40" placeholder="名稱" />
+        </label>
+        <label class="form-field">
+          <span>顏色</span>
+          <input type="color" id="meta-form-color" value="#6B8E6B" />
+        </label>
+        <p id="meta-form-error" class="form-error" hidden></p>
+        <div class="form-actions">
+          <button type="button" id="meta-form-cancel" class="btn-secondary">取消</button>
+          <button type="submit" class="btn-primary">儲存</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <script src="js/app.js" type="module"></script>
+</body>
+</html>

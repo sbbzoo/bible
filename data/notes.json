@@ -1,0 +1,220 @@
+{
+  "categories": [
+    {
+      "id": "devotion",
+      "name": "靈修",
+      "color": "#6B8E6B"
+    },
+    {
+      "id": "worship",
+      "name": "崇拜",
+      "color": "#8B6914"
+    },
+    {
+      "id": "study",
+      "name": "查經",
+      "color": "#4A6FA5"
+    },
+    {
+      "id": "prayer",
+      "name": "禱告",
+      "color": "#7B5EA7"
+    },
+    {
+      "id": "sermon",
+      "name": "講道",
+      "color": "#A0522D"
+    }
+  ],
+  "notes": [
+    {
+      "id": "note-001",
+      "title": "太初有道——道的永恒性",
+      "content": "「道」在創世之前就存在，與神同等。這提醒我：耶穌不是歷史中的一個人物而已，他是永恒的神。靈修時默想：我的生命是否以這位永恒之道為中心？",
+      "references": [
+        {
+          "book": "john",
+          "chapter": 1,
+          "verseStart": 1,
+          "verseEnd": 2
+        }
+      ],
+      "categories": [
+        "devotion",
+        "study"
+      ],
+      "createdAt": "2026-01-10",
+      "tags": []
+    },
+    {
+      "id": "note-002",
+      "title": "生命就是人的光",
+      "content": "光與生命是一體的。沒有基督的生命，人就在黑暗中。崇拜時選用詩歌《真光普照》，帶會眾思想：我們是否讓這光光照當下的生活？",
+      "references": [
+        {
+          "book": "john",
+          "chapter": 1,
+          "verseStart": 4,
+          "verseEnd": 5
+        }
+      ],
+      "categories": [
+        "worship",
+        "devotion"
+      ],
+      "createdAt": "2026-01-15",
+      "tags": []
+    },
+    {
+      "id": "note-003",
+      "title": "作神的兒女",
+      "content": "信他名的人得著權柄作神的兒女——這不是血統，不是努力，而是從神而生。查經分享時可對比約翰一書的教導，強調信心的根基。",
+      "references": [
+        {
+          "book": "john",
+          "chapter": 1,
+          "verseStart": 12,
+          "verseEnd": 13
+        }
+      ],
+      "categories": [
+        "study",
+        "sermon"
+      ],
+      "createdAt": "2026-02-01",
+      "tags": []
+    },
+    {
+      "id": "note-004",
+      "title": "道成肉身",
+      "content": "「住在我們中間」——原文有「支搭帐棚」之意。神不是遙遠的，而是進入我們中間。聖誕崇拜默想： Emmanuel，神與我們同在。",
+      "references": [
+        {
+          "book": "john",
+          "chapter": 1,
+          "verseStart": 14,
+          "verseEnd": 14
+        }
+      ],
+      "categories": [
+        "worship",
+        "devotion"
+      ],
+      "createdAt": "2025-12-24",
+      "tags": []
+    },
+    {
+      "id": "note-005",
+      "title": "耶和華是我的牧者",
+      "content": "詩篇23是安慰與確據的經典。靈修默想：在缺乏、恐懼、敵對中，牧者仍引導、供應、保護。可配合禱告：求主作今日生活的牧者。",
+      "references": [
+        {
+          "book": "psalms",
+          "chapter": 23,
+          "verseStart": 1,
+          "verseEnd": 4
+        }
+      ],
+      "categories": [
+        "devotion",
+        "prayer"
+      ],
+      "createdAt": "2026-03-05",
+      "tags": []
+    },
+    {
+      "id": "note-006",
+      "title": "擺設筵席——崇拜回應",
+      "content": "在敵人面前擺設筵席，是勝過仇敵的圖像。崇拜中可作為回應經文，配合感恩奉獻。油膏、福杯——神的豐盛超越環境。",
+      "references": [
+        {
+          "book": "psalms",
+          "chapter": 23,
+          "verseStart": 5,
+          "verseEnd": 6
+        }
+      ],
+      "categories": [
+        "worship"
+      ],
+      "createdAt": "2026-03-08",
+      "tags": []
+    },
+    {
+      "id": "note-007",
+      "title": "在基督裡不定罪",
+      "content": "羅馬書8開宗明義：不定罪是福音的核心。查經時可連結羅馬書7的掙扎，說明「在基督裡」的關鍵——不是靠自己，而是靠聖靈。",
+      "references": [
+        {
+          "book": "romans",
+          "chapter": 8,
+          "verseStart": 1,
+          "verseEnd": 4
+        }
+      ],
+      "categories": [
+        "study",
+        "sermon"
+      ],
+      "createdAt": "2026-04-12",
+      "tags": []
+    },
+    {
+      "id": "note-008",
+      "title": "萬事互相效力",
+      "content": "這節經文不是說一切事都是好的，而是說在神的旨意中，連苦難也能被使用。靈修默想：我能否在困難中仍信靠「愛神的人得益處」？",
+      "references": [
+        {
+          "book": "romans",
+          "chapter": 8,
+          "verseStart": 28,
+          "verseEnd": 28
+        }
+      ],
+      "categories": [
+        "devotion",
+        "prayer"
+      ],
+      "createdAt": "2026-05-20",
+      "tags": []
+    },
+    {
+      "id": "note-009",
+      "title": "誰能敵擋我們",
+      "content": "神若幫助我們——這是崇拜宣告的經文。適合全會眾齊讀回應，配合《誰能與主相比》等詩歌。",
+      "references": [
+        {
+          "book": "romans",
+          "chapter": 8,
+          "verseStart": 31,
+          "verseEnd": 31
+        }
+      ],
+      "categories": [
+        "worship"
+      ],
+      "createdAt": "2026-06-01",
+      "tags": []
+    },
+    {
+      "id": "note-010",
+      "title": "不能隔絕的愛",
+      "content": "保羅列舉一切可能隔絕的力量——都不能使我們與神的愛隔絕。講道大綱：1) 愛的範圍 2) 愛的根基在基督裡 3) 生活的應用與確據。",
+      "references": [
+        {
+          "book": "romans",
+          "chapter": 8,
+          "verseStart": 38,
+          "verseEnd": 39
+        }
+      ],
+      "categories": [
+        "sermon",
+        "study",
+        "devotion"
+      ],
+      "createdAt": "2026-07-14",
+      "tags": []
+    }
+  ]
+}

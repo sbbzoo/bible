@@ -1,0 +1,464 @@
+[
+  {
+    "id": "genesis",
+    "name": "創世記",
+    "abbr": "創",
+    "testament": "ot",
+    "chapters": 50
+  },
+  {
+    "id": "exodus",
+    "name": "出埃及記",
+    "abbr": "出",
+    "testament": "ot",
+    "chapters": 40
+  },
+  {
+    "id": "leviticus",
+    "name": "利未記",
+    "abbr": "利",
+    "testament": "ot",
+    "chapters": 27
+  },
+  {
+    "id": "numbers",
+    "name": "民數記",
+    "abbr": "民",
+    "testament": "ot",
+    "chapters": 36
+  },
+  {
+    "id": "deuteronomy",
+    "name": "申命記",
+    "abbr": "申",
+    "testament": "ot",
+    "chapters": 34
+  },
+  {
+    "id": "joshua",
+    "name": "約書亞記",
+    "abbr": "書",
+    "testament": "ot",
+    "chapters": 24
+  },
+  {
+    "id": "judges",
+    "name": "士師記",
+    "abbr": "士",
+    "testament": "ot",
+    "chapters": 21
+  },
+  {
+    "id": "ruth",
+    "name": "路得記",
+    "abbr": "得",
+    "testament": "ot",
+    "chapters": 4
+  },
+  {
+    "id": "1samuel",
+    "name": "撒母耳記上",
+    "abbr": "撒上",
+    "testament": "ot",
+    "chapters": 31
+  },
+  {
+    "id": "2samuel",
+    "name": "撒母耳記下",
+    "abbr": "撒下",
+    "testament": "ot",
+    "chapters": 24
+  },
+  {
+    "id": "1kings",
+    "name": "列王紀上",
+    "abbr": "王上",
+    "testament": "ot",
+    "chapters": 22
+  },
+  {
+    "id": "2kings",
+    "name": "列王紀下",
+    "abbr": "王下",
+    "testament": "ot",
+    "chapters": 25
+  },
+  {
+    "id": "1chronicles",
+    "name": "歷代志上",
+    "abbr": "代上",
+    "testament": "ot",
+    "chapters": 29
+  },
+  {
+    "id": "2chronicles",
+    "name": "歷代志下",
+    "abbr": "代下",
+    "testament": "ot",
+    "chapters": 36
+  },
+  {
+    "id": "ezra",
+    "name": "以斯拉記",
+    "abbr": "拉",
+    "testament": "ot",
+    "chapters": 10
+  },
+  {
+    "id": "nehemiah",
+    "name": "尼希米記",
+    "abbr": "尼",
+    "testament": "ot",
+    "chapters": 13
+  },
+  {
+    "id": "esther",
+    "name": "以斯帖記",
+    "abbr": "斯",
+    "testament": "ot",
+    "chapters": 10
+  },
+  {
+    "id": "job",
+    "name": "約伯記",
+    "abbr": "伯",
+    "testament": "ot",
+    "chapters": 42
+  },
+  {
+    "id": "psalms",
+    "name": "詩篇",
+    "abbr": "詩",
+    "testament": "ot",
+    "chapters": 150
+  },
+  {
+    "id": "proverbs",
+    "name": "箴言",
+    "abbr": "箴",
+    "testament": "ot",
+    "chapters": 31
+  },
+  {
+    "id": "ecclesiastes",
+    "name": "傳道書",
+    "abbr": "傳",
+    "testament": "ot",
+    "chapters": 12
+  },
+  {
+    "id": "songofsolomon",
+    "name": "雅歌",
+    "abbr": "歌",
+    "testament": "ot",
+    "chapters": 8
+  },
+  {
+    "id": "isaiah",
+    "name": "以賽亞書",
+    "abbr": "賽",
+    "testament": "ot",
+    "chapters": 66
+  },
+  {
+    "id": "jeremiah",
+    "name": "耶利米書",
+    "abbr": "耶",
+    "testament": "ot",
+    "chapters": 52
+  },
+  {
+    "id": "lamentations",
+    "name": "耶利米哀歌",
+    "abbr": "哀",
+    "testament": "ot",
+    "chapters": 5
+  },
+  {
+    "id": "ezekiel",
+    "name": "以西結書",
+    "abbr": "結",
+    "testament": "ot",
+    "chapters": 48
+  },
+  {
+    "id": "daniel",
+    "name": "但以理書",
+    "abbr": "但",
+    "testament": "ot",
+    "chapters": 12
+  },
+  {
+    "id": "hosea",
+    "name": "何西阿書",
+    "abbr": "何",
+    "testament": "ot",
+    "chapters": 14
+  },
+  {
+    "id": "joel",
+    "name": "約珥書",
+    "abbr": "珥",
+    "testament": "ot",
+    "chapters": 3
+  },
+  {
+    "id": "amos",
+    "name": "阿摩司書",
+    "abbr": "摩",
+    "testament": "ot",
+    "chapters": 9
+  },
+  {
+    "id": "obadiah",
+    "name": "俄巴底亞書",
+    "abbr": "俄",
+    "testament": "ot",
+    "chapters": 1
+  },
+  {
+    "id": "jonah",
+    "name": "約拿書",
+    "abbr": "拿",
+    "testament": "ot",
+    "chapters": 4
+  },
+  {
+    "id": "micah",
+    "name": "彌迦書",
+    "abbr": "彌",
+    "testament": "ot",
+    "chapters": 7
+  },
+  {
+    "id": "nahum",
+    "name": "那鴻書",
+    "abbr": "鴻",
+    "testament": "ot",
+    "chapters": 3
+  },
+  {
+    "id": "habakkuk",
+    "name": "哈巴谷書",
+    "abbr": "哈",
+    "testament": "ot",
+    "chapters": 3
+  },
+  {
+    "id": "zephaniah",
+    "name": "西番雅書",
+    "abbr": "番",
+    "testament": "ot",
+    "chapters": 3
+  },
+  {
+    "id": "haggai",
+    "name": "哈該書",
+    "abbr": "該",
+    "testament": "ot",
+    "chapters": 2
+  },
+  {
+    "id": "zechariah",
+    "name": "撒迦利亞書",
+    "abbr": "亞",
+    "testament": "ot",
+    "chapters": 14
+  },
+  {
+    "id": "malachi",
+    "name": "瑪拉基書",
+    "abbr": "瑪",
+    "testament": "ot",
+    "chapters": 4
+  },
+  {
+    "id": "matthew",
+    "name": "馬太福音",
+    "abbr": "太",
+    "testament": "nt",
+    "chapters": 28
+  },
+  {
+    "id": "mark",
+    "name": "馬可福音",
+    "abbr": "可",
+    "testament": "nt",
+    "chapters": 16
+  },
+  {
+    "id": "luke",
+    "name": "路加福音",
+    "abbr": "路",
+    "testament": "nt",
+    "chapters": 24
+  },
+  {
+    "id": "john",
+    "name": "約翰福音",
+    "abbr": "約",
+    "testament": "nt",
+    "chapters": 21
+  },
+  {
+    "id": "acts",
+    "name": "使徒行傳",
+    "abbr": "徒",
+    "testament": "nt",
+    "chapters": 28
+  },
+  {
+    "id": "romans",
+    "name": "羅馬書",
+    "abbr": "羅",
+    "testament": "nt",
+    "chapters": 16
+  },
+  {
+    "id": "1corinthians",
+    "name": "哥林多前書",
+    "abbr": "林前",
+    "testament": "nt",
+    "chapters": 16
+  },
+  {
+    "id": "2corinthians",
+    "name": "哥林多後書",
+    "abbr": "林後",
+    "testament": "nt",
+    "chapters": 13
+  },
+  {
+    "id": "galatians",
+    "name": "加拉太書",
+    "abbr": "加",
+    "testament": "nt",
+    "chapters": 6
+  },
+  {
+    "id": "ephesians",
+    "name": "以弗所書",
+    "abbr": "弗",
+    "testament": "nt",
+    "chapters": 6
+  },
+  {
+    "id": "philippians",
+    "name": "腓立比書",
+    "abbr": "腓",
+    "testament": "nt",
+    "chapters": 4
+  },
+  {
+    "id": "colossians",
+    "name": "歌羅西書",
+    "abbr": "西",
+    "testament": "nt",
+    "chapters": 4
+  },
+  {
+    "id": "1thessalonians",
+    "name": "帖撒羅尼迦前書",
+    "abbr": "帖前",
+    "testament": "nt",
+    "chapters": 5
+  },
+  {
+    "id": "2thessalonians",
+    "name": "帖撒羅尼迦後書",
+    "abbr": "帖後",
+    "testament": "nt",
+    "chapters": 3
+  },
+  {
+    "id": "1timothy",
+    "name": "提摩太前書",
+    "abbr": "提前",
+    "testament": "nt",
+    "chapters": 6
+  },
+  {
+    "id": "2timothy",
+    "name": "提摩太後書",
+    "abbr": "提後",
+    "testament": "nt",
+    "chapters": 4
+  },
+  {
+    "id": "titus",
+    "name": "提多書",
+    "abbr": "多",
+    "testament": "nt",
+    "chapters": 3
+  },
+  {
+    "id": "philemon",
+    "name": "腓利門書",
+    "abbr": "門",
+    "testament": "nt",
+    "chapters": 1
+  },
+  {
+    "id": "hebrews",
+    "name": "希伯來書",
+    "abbr": "來",
+    "testament": "nt",
+    "chapters": 13
+  },
+  {
+    "id": "james",
+    "name": "雅各書",
+    "abbr": "雅",
+    "testament": "nt",
+    "chapters": 5
+  },
+  {
+    "id": "1peter",
+    "name": "彼得前書",
+    "abbr": "彼前",
+    "testament": "nt",
+    "chapters": 5
+  },
+  {
+    "id": "2peter",
+    "name": "彼得後書",
+    "abbr": "彼後",
+    "testament": "nt",
+    "chapters": 3
+  },
+  {
+    "id": "1john",
+    "name": "約翰一書",
+    "abbr": "約壹",
+    "testament": "nt",
+    "chapters": 5
+  },
+  {
+    "id": "2john",
+    "name": "約翰二書",
+    "abbr": "約貳",
+    "testament": "nt",
+    "chapters": 1
+  },
+  {
+    "id": "3john",
+    "name": "約翰三書",
+    "abbr": "約參",
+    "testament": "nt",
+    "chapters": 1
+  },
+  {
+    "id": "jude",
+    "name": "猶大書",
+    "abbr": "猶",
+    "testament": "nt",
+    "chapters": 1
+  },
+  {
+    "id": "revelation",
+    "name": "啟示錄",
+    "abbr": "啟",
+    "testament": "nt",
+    "chapters": 22
+  }
+]
