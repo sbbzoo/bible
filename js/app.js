@@ -557,6 +557,7 @@ function renderBookList(filterText = "") {
 function selectBook(bookId) {
   state.currentBook = bookId;
   state.currentChapter = null;
+  closeNoteDetailPanel();
   const filter = $("#book-filter")?.value || "";
   renderBookList(filter);
   renderChapterNav();
@@ -587,6 +588,7 @@ function renderChapterNav() {
 
 async function selectChapter(chapter) {
   state.currentChapter = chapter;
+  closeNoteDetailPanel();
   renderChapterNav();
   await renderScripture();
   renderRelatedNotes();
@@ -645,8 +647,12 @@ async function renderScripture() {
       const related = state.notes.filter((n) =>
         noteMatchesVerse(n, state.currentBook, state.currentChapter, verse)
       );
-      if (related.length === 1) openNoteModal(related[0]);
-      else if (related.length > 1) renderRelatedNotes(related);
+      setActiveVerse(verse);
+      if (related.length === 1) {
+        showNoteDetailInPanel(related[0]);
+      } else if (related.length > 1) {
+        showNotesListInPanel(related);
+      }
     });
   });
 }
@@ -673,7 +679,7 @@ function renderMetaTags(note) {
   return { cats, tags };
 }
 
-function createNoteCard(note) {
+function createNoteCard(note, { openInPanel = false } = {}) {
   const card = document.createElement("article");
   card.className = "note-card";
   card.dataset.id = note.id;
@@ -690,11 +696,113 @@ function createNoteCard(note) {
     </div>
   `;
 
-  card.addEventListener("click", () => openNoteModal(note));
+  card.addEventListener("click", () => {
+    if (openInPanel || state.currentView === "bible") {
+      showNoteDetailInPanel(note);
+    } else {
+      openNoteModal(note);
+    }
+  });
   return card;
 }
 
+function setActiveVerse(verseNum) {
+  $$("#scripture-content .verse.is-active").forEach((el) =>
+    el.classList.remove("is-active")
+  );
+  if (verseNum == null) return;
+  const el = $(`#scripture-content .verse[data-verse="${verseNum}"]`);
+  if (el) el.classList.add("is-active");
+}
+
+function showNotesListInPanel(notes) {
+  const sidebar = $("#sidebar-notes");
+  const list = $("#related-notes");
+  const detail = $("#note-detail-panel");
+  const countEl = $("#related-count");
+  sidebar?.classList.remove("showing-detail");
+  if (detail) detail.hidden = true;
+  list.hidden = false;
+  list.innerHTML = "";
+  countEl.textContent = notes.length;
+  if (!notes.length) {
+    list.innerHTML = '<p class="empty-notes">此節尚無筆記</p>';
+    return;
+  }
+  notes.forEach((n) => list.appendChild(createNoteCard(n, { openInPanel: true })));
+}
+
+function showNoteDetailInPanel(note) {
+  const sidebar = $("#sidebar-notes");
+  const detail = $("#note-detail-panel");
+  const content = $("#note-detail-content");
+  if (!sidebar || !detail || !content) {
+    openNoteModal(note);
+    return;
+  }
+
+  const { cats, tags } = renderMetaTags(note);
+  const refs = note.references
+    .map(
+      (r) =>
+        `<button type="button" class="ref-link" data-book="${r.book}" data-chapter="${r.chapter}">${escapeHtml(formatRef(r))}</button>`
+    )
+    .join("");
+
+  content.innerHTML = `
+    <h2>${escapeHtml(note.title)}</h2>
+    <div class="note-refs">${refs}</div>
+    <p class="note-body">${escapeHtml(note.content)}</p>
+    <div class="note-meta">${cats} ${tags}<span class="note-date">${escapeHtml(note.createdAt || note.updatedAt)}</span></div>
+    <div class="modal-actions">
+      <button type="button" class="btn-secondary" id="btn-panel-edit-note">編輯</button>
+      <button type="button" class="btn-danger" id="btn-panel-delete-note">刪除</button>
+    </div>
+  `;
+
+  content.querySelectorAll(".ref-link").forEach((link) => {
+    link.addEventListener("click", () => {
+      switchView("bible");
+      selectBook(link.dataset.book);
+      selectChapter(parseInt(link.dataset.chapter, 10));
+    });
+  });
+
+  $("#btn-panel-edit-note")?.addEventListener("click", () => {
+    openNoteForm(note);
+  });
+
+  $("#btn-panel-delete-note")?.addEventListener("click", async () => {
+    if (!confirm(`確定刪除「${note.title}」？`)) return;
+    try {
+      await deleteNote(note.id);
+      closeNoteDetailPanel();
+      afterDataChange();
+    } catch (err) {
+      toastError(err);
+    }
+  });
+
+  sidebar.classList.add("showing-detail");
+  detail.hidden = false;
+  $("#related-notes").hidden = true;
+}
+
+function closeNoteDetailPanel() {
+  const sidebar = $("#sidebar-notes");
+  const detail = $("#note-detail-panel");
+  sidebar?.classList.remove("showing-detail");
+  if (detail) {
+    detail.hidden = true;
+    $("#note-detail-content").innerHTML = "";
+  }
+  const list = $("#related-notes");
+  if (list) list.hidden = false;
+  setActiveVerse(null);
+}
+
 function renderRelatedNotes(overrideNotes) {
+  closeNoteDetailPanel();
   const container = $("#related-notes");
   const countEl = $("#related-count");
   container.innerHTML = "";
@@ -719,7 +827,9 @@ function renderRelatedNotes(overrideNotes) {
     return;
   }
 
-  notes.forEach((n) => container.appendChild(createNoteCard(n)));
+  notes.forEach((n) =>
+    container.appendChild(createNoteCard(n, { openInPanel: true }))
+  );
 }
 
 function renderAllNotes() {
@@ -1297,6 +1407,33 @@ function setupSearch() {
   });
 }
 
+const BOOKS_COLLAPSE_KEY = "bible-books-collapsed";
+
+function setBooksSidebarCollapsed(collapsed) {
+  const view = $("#view-bible");
+  const sidebar = $("#sidebar-books");
+  const btn = $("#btn-toggle-books");
+  view?.classList.toggle("books-collapsed", collapsed);
+  sidebar?.classList.toggle("collapsed", collapsed);
+  if (btn) {
+    btn.setAttribute("aria-expanded", collapsed ? "false" : "true");
+    btn.title = collapsed ? "展開書卷列表" : "收合書卷列表";
+    btn.textContent = collapsed ? "›" : "‹";
+  }
+  localStorage.setItem(BOOKS_COLLAPSE_KEY, collapsed ? "1" : "0");
+}
+
+function setupBooksSidebarToggle() {
+  const btn = $("#btn-toggle-books");
+  if (!btn) return;
+  const collapsed = localStorage.getItem(BOOKS_COLLAPSE_KEY) === "1";
+  setBooksSidebarCollapsed(collapsed);
+  btn.addEventListener("click", () => {
+    const next = !$("#sidebar-books")?.classList.contains("collapsed");
+    setBooksSidebarCollapsed(next);
+  });
+}
+
 function updateURL() {
   const params = new URLSearchParams();
   if (state.currentBook) params.set("book", state.currentBook);
@@ -1560,6 +1697,12 @@ async function init() {
   });
 
   setupSearch();
+  setupBooksSidebarToggle();
+
+  $("#btn-note-detail-back")?.addEventListener("click", () => {
+    closeNoteDetailPanel();
+    renderRelatedNotes();
+  });
 
   const bookFilter = $("#book-filter");
   if (bookFilter) {

@@ -49,16 +49,21 @@
   <main class="main-layout">
     <!-- 經文瀏覽視圖 -->
     <section id="view-bible" class="view active">
-      <aside class="sidebar sidebar-books">
-        <h2 class="sidebar-title">書卷</h2>
-        <input type="search" id="book-filter" class="book-filter" placeholder="篩選書卷…" autocomplete="off" />
-        <div class="testament-group">
-          <h3>舊約</h3>
-          <ul id="book-list-ot" class="book-list"></ul>
+      <aside class="sidebar sidebar-books" id="sidebar-books">
+        <div class="sidebar-books-header">
+          <h2 class="sidebar-title">書卷</h2>
+          <button type="button" id="btn-toggle-books" class="btn-sidebar-toggle" title="收合書卷列表" aria-expanded="true" aria-controls="sidebar-books-body">‹</button>
         </div>
-        <div class="testament-group">
-          <h3>新約</h3>
-          <ul id="book-list-nt" class="book-list"></ul>
+        <div id="sidebar-books-body" class="sidebar-books-body">
+          <input type="search" id="book-filter" class="book-filter" placeholder="篩選書卷…" autocomplete="off" />
+          <div class="testament-group">
+            <h3>舊約</h3>
+            <ul id="book-list-ot" class="book-list"></ul>
+          </div>
+          <div class="testament-group">
+            <h3>新約</h3>
+            <ul id="book-list-nt" class="book-list"></ul>
+          </div>
         </div>
       </aside>
 
@@ -72,12 +77,18 @@
         </div>
       </article>
 
-      <aside class="sidebar sidebar-notes">
-        <div class="sidebar-notes-header">
+      <aside class="sidebar sidebar-notes" id="sidebar-notes">
+        <div class="sidebar-notes-header" id="notes-list-header">
           <h2 class="sidebar-title">本章筆記 <span id="related-count" class="badge">0</span></h2>
           <button type="button" id="btn-new-note-chapter" class="btn-text" title="為本章新增筆記">＋</button>
         </div>
         <div id="related-notes" class="notes-list compact"></div>
+        <div id="note-detail-panel" class="note-detail-panel" hidden>
+          <div class="note-detail-toolbar">
+            <button type="button" id="btn-note-detail-back" class="btn-link">← 返回列表</button>
+          </div>
+          <div id="note-detail-content" class="note-detail-content"></div>
+        </div>
       </aside>
     </section>
 

@@ -283,6 +283,11 @@ body {
   grid-template-columns: 200px 1fr 320px;
   gap: 1rem;
   align-items: start;
+  transition: grid-template-columns 0.2s ease;
+}
+
+#view-bible.active.books-collapsed {
+  grid-template-columns: 52px 1fr 320px;
 }
 
 /* Sidebars */
@@ -294,6 +299,58 @@ body {
   overflow-y: auto;
   position: sticky;
   top: 120px;
+}
+
+.sidebar-books-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem;
+  margin-bottom: 0.75rem;
+}
+
+.sidebar-books-header .sidebar-title {
+  margin: 0;
+}
+
+.btn-sidebar-toggle {
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  color: var(--accent);
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 6px;
+  font-size: 1.1rem;
+  line-height: 1;
+  cursor: pointer;
+  flex-shrink: 0;
+  font-family: inherit;
+}
+
+.btn-sidebar-toggle:hover {
+  border-color: var(--accent-light);
+}
+
+.sidebar-books.collapsed {
+  padding: 0.65rem 0.4rem;
+  overflow: hidden;
+}
+
+.sidebar-books.collapsed .sidebar-books-header {
+  flex-direction: column;
+  margin-bottom: 0;
+}
+
+.sidebar-books.collapsed .sidebar-title {
+  display: none;
+}
+
+.sidebar-books.collapsed .sidebar-books-body {
+  display: none;
+}
+
+.sidebar-books.collapsed .btn-sidebar-toggle {
+  width: 100%;
 }
 
 .sidebar-title {
@@ -464,6 +521,54 @@ body {
   background: var(--highlight);
   border-left: 3px solid var(--highlight-border);
   padding-left: 0.6rem;
+}
+
+.verse.has-note.is-active {
+  background: #ffe9b8;
+  outline: 1px solid var(--highlight-border);
+}
+
+.note-detail-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.note-detail-panel[hidden] {
+  display: none !important;
+}
+
+.note-detail-toolbar {
+  display: flex;
+  align-items: center;
+}
+
+.note-detail-content h2 {
+  margin: 0 0 0.65rem;
+  font-family: var(--font-serif);
+  font-size: 1.15rem;
+  color: var(--accent);
+  line-height: 1.4;
+}
+
+.note-detail-content .note-body {
+  font-size: 0.92rem;
+  line-height: 1.75;
+  margin: 0 0 0.85rem;
+  white-space: pre-wrap;
+}
+
+.note-detail-content .note-refs {
+  margin-bottom: 0.65rem;
+}
+
+.sidebar-notes.showing-detail #notes-list-header,
+.sidebar-notes.showing-detail #related-notes {
+  display: none;
+}
+
+.sidebar-notes.showing-detail #note-detail-panel {
+  display: flex;
 }
 
 .verse-num {
@@ -970,13 +1075,18 @@ body {
 
 /* Responsive */
 @media (max-width: 1024px) {
-  #view-bible.active {
+  #view-bible.active,
+  #view-bible.active.books-collapsed {
     grid-template-columns: 1fr;
   }
 
   .sidebar-books {
     position: static;
     max-height: none;
+  }
+
+  .sidebar-books.collapsed .sidebar-books-body {
+    display: none;
   }
 
   .sidebar-notes {
