@@ -1,0 +1,189 @@
+/**
+ * Supabase 客戶端：登入與筆記／分類／標籤 CRUD
+ */
+import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+
+const cfg = window.SUPABASE_CONFIG || {};
+export const supabaseConfigured = Boolean(cfg.url && cfg.anonKey && !cfg.anonKey.includes("PASTE_"));
+
+export const supabase = supabaseConfigured
+  ? createClient(cfg.url, cfg.anonKey)
+  : null;
+
+export function getSessionUser() {
+  return stateUser;
+}
+
+let stateUser = null;
+let authListeners = [];
+
+export function onAuthChange(fn) {
+  authListeners.push(fn);
+  fn(stateUser);
+}
+
+function emitAuth() {
+  authListeners.forEach((fn) => fn(stateUser));
+}
+
+export async function initAuth() {
+  if (!supabase) return null;
+  const { data } = await supabase.auth.getSession();
+  stateUser = data.session?.user ?? null;
+  emitAuth();
+  supabase.auth.onAuthStateChange((_event, session) => {
+    stateUser = session?.user ?? null;
+    emitAuth();
+  });
+  return stateUser;
+}
+
+export async function signIn(email, password) {
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error) throw error;
+  stateUser = data.user;
+  emitAuth();
+  return data.user;
+}
+
+export async function signUp(email, password) {
+  const { data, error } = await supabase.auth.signUp({ email, password });
+  if (error) throw error;
+  stateUser = data.user;
+  emitAuth();
+  return data;
+}
+
+export async function signOut() {
+  const { error } = await supabase.auth.signOut();
+  if (error) throw error;
+  stateUser = null;
+  emitAuth();
+}
+
+function requireUser() {
+  if (!stateUser) throw new Error("請先登入");
+  return stateUser;
+}
+
+// ── 資料轉換 ──────────────────────────────────────────
+
+export function rowToNote(row) {
+  return {
+    id: row.id,
+    title: row.title,
+    content: row.content || "",
+    references: [
+      {
+        book: row.book,
+        chapter: row.chapter,
+        ...(row.verse_start
+          ? { verseStart: row.verse_start, verseEnd: row.verse_end || row.verse_start }
+          : {}),
+      },
+    ],
+    categories: row.category_ids || [],
+    tags: row.tag_ids || [],
+    keywords: [],
+    createdAt: row.note_date,
+    updatedAt: (row.updated_at || "").slice(0, 10),
+  };
+}
+
+export function noteToRow(note, userId) {
+  const ref = note.references?.[0] || {};
+  return {
+    id: note.id,
+    user_id: userId,
+    title: note.title,
+    content: note.content,
+    book: ref.book,
+    chapter: ref.chapter,
+    verse_start: ref.verseStart ?? null,
+    verse_end: ref.verseEnd ?? null,
+    category_ids: note.categories || [],
+    tag_ids: note.tags || [],
+    note_date: note.createdAt,
+  };
+}
+
+export function rowToEntity(row) {
+  return { id: row.id, name: row.name, color: row.color };
+}
+
+// ── 讀取 ──────────────────────────────────────────────
+
+export async function fetchCloudCategories() {
+  const { data, error } = await supabase
+    .from("categories")
+    .select("*")
+    .order("name");
+  if (error) throw error;
+  return (data || []).map(rowToEntity);
+}
+
+export async function fetchCloudTags() {
+  const { data, error } = await supabase.from("tags").select("*").order("name");
+  if (error) throw error;
+  return (data || []).map(rowToEntity);
+}
+
+export async function fetchCloudNotes() {
+  const { data, error } = await supabase
+    .from("notes")
+    .select("*")
+    .order("note_date", { ascending: false });
+  if (error) throw error;
+  return (data || []).map(rowToNote);
+}
+
+// ── 寫入 ──────────────────────────────────────────────
+
+export async function upsertCloudNote(note) {
+  const user = requireUser();
+  const row = noteToRow(note, user.id);
+  const { error } = await supabase.from("notes").upsert(row);
+  if (error) throw error;
+}
+
+export async function deleteCloudNote(noteId) {
+  requireUser();
+  const { error } = await supabase.from("notes").delete().eq("id", noteId);
+  if (error) throw error;
+}
+
+export async function upsertCloudEntity(kind, entity) {
+  const user = requireUser();
+  const table = kind === "category" ? "categories" : "tags";
+  const { error } = await supabase.from(table).upsert({
+    id: entity.id,
+    user_id: user.id,
+    name: entity.name,
+    color: entity.color,
+  });
+  if (error) throw error;
+}
+
+export async function deleteCloudEntity(kind, entityId) {
+  requireUser();
+  const table = kind === "category" ? "categories" : "tags";
+  const { error } = await supabase.from(table).delete().eq("id", entityId);
+  if (error) throw error;
+}
+
+export async function stripEntityFromCloudNotes(kind, entityId) {
+  requireUser();
+  const { data, error } = await supabase.from("notes").select("*");
+  if (error) throw error;
+  const field = kind === "category" ? "category_ids" : "tag_ids";
+  for (const row of data || []) {
+    const list = row[field] || [];
+    if (!list.includes(entityId)) continue;
+    const next = list.filter((id) => id !== entityId);
+    const { error: upErr } = await supabase
+      .from("notes")
+      .update({ [field]: next })
+      .eq("id", row.id);
+    if (upErr) throw upErr;
+  }
+}

@@ -1,7 +1,24 @@
 /**
  * 聖經 + 靈修/崇拜筆記 — 主程式
- * 筆記／分類／標籤：內建 JSON + localStorage
+ * 未登入：localStorage｜已登入：Supabase 雲端
  */
+
+import {
+  supabaseConfigured,
+  initAuth,
+  onAuthChange,
+  signIn,
+  signUp,
+  signOut,
+  fetchCloudCategories,
+  fetchCloudTags,
+  fetchCloudNotes,
+  upsertCloudNote,
+  deleteCloudNote,
+  upsertCloudEntity,
+  deleteCloudEntity,
+  stripEntityFromCloudNotes,
+} from "./supabase-api.js";
 
 const STORAGE_KEY = "bible-notes-v1";
 const TAG_COLORS = [
@@ -17,6 +34,10 @@ const state = {
   tags: [],
   seedNotes: [],
   notes: [],
+  cloudCategories: [],
+  cloudTags: [],
+  cloudNotes: [],
+  user: null,
   currentBook: null,
   currentChapter: null,
   chapterCache: {},
@@ -25,12 +46,16 @@ const state = {
   searchQuery: "",
   currentView: "bible",
   editingNoteId: null,
-  manageKind: null, // "category" | "tag"
+  manageKind: null,
   editingMetaId: null,
 };
 
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => document.querySelectorAll(sel);
+
+function isCloudMode() {
+  return Boolean(supabaseConfigured && state.user);
+}
 
 function escapeHtml(str) {
   return String(str ?? "")
@@ -50,6 +75,12 @@ function todayISO() {
 
 function uid(prefix = "id") {
   return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+}
+
+function toastError(err) {
+  const msg = err?.message || String(err);
+  console.error(err);
+  alert(msg);
 }
 
 // ── localStorage ──────────────────────────────────────
@@ -121,13 +152,28 @@ function mergeEntities(seedList, entityStore) {
 }
 
 function rebuildTaxonomy() {
+  if (isCloudMode()) {
+    const map = new Map(state.seedCategories.map((c) => [c.id, { ...c }]));
+    for (const c of state.cloudCategories) map.set(c.id, { ...c });
+    state.categories = [...map.values()];
+    state.tags = state.cloudTags.map((t) => ({ ...t }));
+    return;
+  }
   const store = readStore();
   state.categories = mergeEntities(state.seedCategories, store.categories);
-  // 不預設任何標籤；僅使用使用者在 localStorage 新增的標籤
   state.tags = mergeEntities([], store.tags);
 }
 
 function rebuildNotes() {
+  if (isCloudMode()) {
+    const deleted = new Set(readStore().deleted || []);
+    const cloudById = new Map(state.cloudNotes.map((n) => [n.id, n]));
+    const seeds = state.seedNotes
+      .filter((n) => !cloudById.has(n.id) && !deleted.has(n.id))
+      .map((n) => ({ ...n }));
+    state.notes = [...seeds, ...state.cloudNotes].map(normalizeNoteTags);
+    return;
+  }
   const store = readStore();
   const seedIds = new Set(state.seedNotes.map((n) => n.id));
   const fromSeed = state.seedNotes
@@ -137,16 +183,48 @@ function rebuildNotes() {
   state.notes = [...fromSeed, ...custom].map(normalizeNoteTags);
 }
 
+async function refreshCloudData() {
+  if (!isCloudMode()) return;
+  const [cats, tags, notes] = await Promise.all([
+    fetchCloudCategories(),
+    fetchCloudTags(),
+    fetchCloudNotes(),
+  ]);
+  state.cloudCategories = cats;
+  state.cloudTags = tags;
+  state.cloudNotes = notes;
+  rebuildTaxonomy();
+  rebuildNotes();
+}
+
+async function ensureSeedCategoriesInCloud() {
+  if (!isCloudMode()) return;
+  if (state.cloudCategories.length > 0) return;
+  // 首次登入：把預設分類寫入雲端
+  for (const cat of state.seedCategories) {
+    await upsertCloudEntity("category", cat);
+  }
+  state.cloudCategories = await fetchCloudCategories();
+  rebuildTaxonomy();
+}
+
 function normalizeNoteTags(note) {
   const n = { ...note, categories: [...(note.categories || [])] };
-  // 只保留使用者明確設定、且仍存在的 tag id（不自動從 keywords 產生）
   const valid = new Set(state.tags.map((t) => t.id));
   n.tags = (Array.isArray(n.tags) ? n.tags : []).filter((id) => valid.has(id));
   n.keywords = [];
   return n;
 }
 
-function saveNote(note) {
+async function saveNote(note) {
+  if (isCloudMode()) {
+    await upsertCloudNote(note);
+    const idx = state.cloudNotes.findIndex((n) => n.id === note.id);
+    if (idx >= 0) state.cloudNotes[idx] = note;
+    else state.cloudNotes.push(note);
+    rebuildNotes();
+    return;
+  }
   const store = readStore();
   const isSeed = state.seedNotes.some((n) => n.id === note.id);
 
@@ -163,7 +241,21 @@ function saveNote(note) {
   rebuildNotes();
 }
 
-function deleteNote(noteId) {
+async function deleteNote(noteId) {
+  if (isCloudMode()) {
+    const inCloud = state.cloudNotes.some((n) => n.id === noteId);
+    if (inCloud) {
+      await deleteCloudNote(noteId);
+      state.cloudNotes = state.cloudNotes.filter((n) => n.id !== noteId);
+    }
+    if (state.seedNotes.some((n) => n.id === noteId)) {
+      const store = readStore();
+      if (!store.deleted.includes(noteId)) store.deleted.push(noteId);
+      writeStore(store);
+    }
+    rebuildNotes();
+    return;
+  }
   const store = readStore();
   const isSeed = state.seedNotes.some((n) => n.id === noteId);
 
@@ -178,7 +270,17 @@ function deleteNote(noteId) {
   rebuildNotes();
 }
 
-function saveEntity(kind, entity) {
+async function saveEntity(kind, entity) {
+  if (isCloudMode()) {
+    await upsertCloudEntity(kind, entity);
+    const list =
+      kind === "category" ? state.cloudCategories : state.cloudTags;
+    const idx = list.findIndex((e) => e.id === entity.id);
+    if (idx >= 0) list[idx] = entity;
+    else list.push(entity);
+    rebuildTaxonomy();
+    return;
+  }
   const store = readStore();
   const bucket = kind === "category" ? store.categories : store.tags;
   const seedList = kind === "category" ? state.seedCategories : state.seedTags;
@@ -197,7 +299,20 @@ function saveEntity(kind, entity) {
   rebuildTaxonomy();
 }
 
-function deleteEntity(kind, entityId) {
+async function deleteEntity(kind, entityId) {
+  if (isCloudMode()) {
+    await stripEntityFromCloudNotes(kind, entityId);
+    await deleteCloudEntity(kind, entityId);
+    if (kind === "category") {
+      state.cloudCategories = state.cloudCategories.filter((e) => e.id !== entityId);
+    } else {
+      state.cloudTags = state.cloudTags.filter((e) => e.id !== entityId);
+    }
+    state.cloudNotes = await fetchCloudNotes();
+    rebuildTaxonomy();
+    rebuildNotes();
+    return;
+  }
   const store = readStore();
   const bucket = kind === "category" ? store.categories : store.tags;
   const seedList = kind === "category" ? state.seedCategories : state.seedTags;
@@ -217,7 +332,6 @@ function deleteEntity(kind, entityId) {
     bucket.custom = bucket.custom.filter((e) => e.id !== entityId);
   }
 
-  // 從筆記移除引用
   const strip = (note) => {
     const next = { ...note };
     if (kind === "category") {
@@ -250,7 +364,6 @@ function deleteEntity(kind, entityId) {
   rebuildTaxonomy();
   rebuildNotes();
 }
-
 // ── 資料載入 ──────────────────────────────────────────
 
 async function loadData() {
@@ -398,7 +511,6 @@ function filterNotes(notes) {
 function afterDataChange() {
   rebuildTaxonomy();
   rebuildNotes();
-  // prune invalid active filters
   for (const id of [...state.activeCategories]) {
     if (!getCategoryInfo(id)) state.activeCategories.delete(id);
   }
@@ -410,6 +522,7 @@ function afterDataChange() {
   if (state.currentBook && state.currentChapter) renderScripture();
   refreshNotesViews();
   if (state.manageKind) renderManageList();
+  updateAuthUI();
 }
 
 // ── 渲染：書卷列表 ────────────────────────────────────
@@ -775,11 +888,15 @@ function openNoteModal(note) {
     openNoteForm(note);
   });
 
-  $("#btn-delete-note").addEventListener("click", () => {
+  $("#btn-delete-note").addEventListener("click", async () => {
     if (!confirm(`確定刪除「${note.title}」？`)) return;
-    deleteNote(note.id);
-    modal.close();
-    afterDataChange();
+    try {
+      await deleteNote(note.id);
+      modal.close();
+      afterDataChange();
+    } catch (err) {
+      toastError(err);
+    }
   });
 
   modal.showModal();
@@ -837,7 +954,7 @@ function refreshFormTaxonomy(kind, newlySelectedId = null) {
   renderFilters();
 }
 
-function addInlineEntity(kind) {
+async function addInlineEntity(kind) {
   const isCat = kind === "category";
   const nameInput = $(isCat ? "#inline-cat-name" : "#inline-tag-name");
   const colorInput = $(isCat ? "#inline-cat-color" : "#inline-tag-color");
@@ -864,14 +981,16 @@ function addInlineEntity(kind) {
     name,
     color,
   };
-  saveEntity(kind, entity);
-  rebuildTaxonomy();
-  nameInput.value = "";
-  errEl.hidden = true;
-  refreshFormTaxonomy(kind, entity.id);
-  // 預設下一個顏色
-  const nextColor = TAG_COLORS[list.length % TAG_COLORS.length];
-  colorInput.value = nextColor;
+  try {
+    await saveEntity(kind, entity);
+    nameInput.value = "";
+    errEl.hidden = true;
+    refreshFormTaxonomy(kind, entity.id);
+    colorInput.value = TAG_COLORS[list.length % TAG_COLORS.length];
+  } catch (err) {
+    errEl.textContent = err.message || "新增失敗";
+    errEl.hidden = false;
+  }
 }
 
 function syncFormChapterMax() {
@@ -1010,12 +1129,12 @@ function setupNoteForm() {
     }
   });
 
-  $("#note-form").addEventListener("submit", (e) => {
+  $("#note-form").addEventListener("submit", async (e) => {
     e.preventDefault();
     const errEl = $("#form-error");
     try {
       const note = collectFormNote();
-      saveNote(note);
+      await saveNote(note);
       closeNoteForm();
       afterDataChange();
       switchView("bible");
@@ -1079,11 +1198,15 @@ function renderManageList() {
     row.querySelector(".btn-edit-meta").addEventListener("click", () => {
       openMetaForm(state.manageKind, item);
     });
-    row.querySelector(".btn-delete-meta").addEventListener("click", () => {
+    row.querySelector(".btn-delete-meta").addEventListener("click", async () => {
       const label = state.manageKind === "category" ? "分類" : "標籤";
       if (!confirm(`確定刪除${label}「${item.name}」？相關筆記上的標記也會移除。`)) return;
-      deleteEntity(state.manageKind, id);
-      afterDataChange();
+      try {
+        await deleteEntity(state.manageKind, id);
+        afterDataChange();
+      } catch (err) {
+        toastError(err);
+      }
     });
   });
 }
@@ -1125,7 +1248,7 @@ function setupManageForms() {
     openMetaForm(state.manageKind);
   });
 
-  $("#meta-form").addEventListener("submit", (e) => {
+  $("#meta-form").addEventListener("submit", async (e) => {
     e.preventDefault();
     const errEl = $("#meta-form-error");
     try {
@@ -1145,7 +1268,7 @@ function setupManageForms() {
         name,
         color,
       };
-      saveEntity(kind, entity);
+      await saveEntity(kind, entity);
       closeMetaForm();
       afterDataChange();
     } catch (err) {
@@ -1216,10 +1339,133 @@ function readURL() {
   if (chapter) state.currentChapter = parseInt(chapter, 10);
 }
 
+// ── 登入 UI ───────────────────────────────────────────
+
+function updateAuthUI() {
+  const status = $("#auth-status");
+  const btn = $("#btn-auth");
+  if (!status || !btn) return;
+  if (!supabaseConfigured) {
+    status.textContent = "未設定雲端";
+    status.classList.remove("online");
+    btn.hidden = true;
+    return;
+  }
+  if (state.user) {
+    status.textContent = state.user.email || "已登入";
+    status.classList.add("online");
+    status.title = "資料同步至 Supabase";
+    btn.textContent = "登出";
+  } else {
+    status.textContent = "本機模式";
+    status.classList.remove("online");
+    status.title = "登入後可同步到雲端";
+    btn.textContent = "登入";
+  }
+}
+
+function setupAuth() {
+  const btn = $("#btn-auth");
+  const modal = $("#auth-modal");
+  if (!btn || !modal) return;
+
+  btn.addEventListener("click", async () => {
+    if (state.user) {
+      try {
+        await signOut();
+      } catch (err) {
+        toastError(err);
+      }
+      return;
+    }
+    $("#auth-error").hidden = true;
+    $("#auth-info").hidden = true;
+    $("#auth-email").value = "";
+    $("#auth-password").value = "";
+    modal.showModal();
+  });
+
+  $("#auth-modal-close")?.addEventListener("click", () => modal.close());
+  modal.addEventListener("click", (e) => {
+    if (e.target === modal) modal.close();
+  });
+
+  $("#auth-form")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const errEl = $("#auth-error");
+    const infoEl = $("#auth-info");
+    errEl.hidden = true;
+    infoEl.hidden = true;
+    const email = $("#auth-email").value.trim();
+    const password = $("#auth-password").value;
+    try {
+      await signIn(email, password);
+      modal.close();
+    } catch (err) {
+      errEl.textContent = err.message || "登入失敗";
+      errEl.hidden = false;
+    }
+  });
+
+  $("#auth-signup")?.addEventListener("click", async () => {
+    const errEl = $("#auth-error");
+    const infoEl = $("#auth-info");
+    errEl.hidden = true;
+    infoEl.hidden = true;
+    const email = $("#auth-email").value.trim();
+    const password = $("#auth-password").value;
+    if (!email || password.length < 6) {
+      errEl.textContent = "請填寫 Email，密碼至少 6 字";
+      errEl.hidden = false;
+      return;
+    }
+    try {
+      const data = await signUp(email, password);
+      if (data.session) {
+        modal.close();
+      } else {
+        infoEl.textContent =
+          "註冊成功。若專案有開啟 Email 確認，請先到信箱點連結，再回來登入。也可在 Supabase → Authentication → Providers → Email 關閉 Confirm email。";
+        infoEl.hidden = false;
+      }
+    } catch (err) {
+      errEl.textContent = err.message || "註冊失敗";
+      errEl.hidden = false;
+    }
+  });
+
+  onAuthChange(async (user) => {
+    state.user = user;
+    try {
+      if (user) {
+        await refreshCloudData();
+        await ensureSeedCategoriesInCloud();
+        rebuildTaxonomy();
+        rebuildNotes();
+      } else {
+        state.cloudCategories = [];
+        state.cloudTags = [];
+        state.cloudNotes = [];
+        rebuildTaxonomy();
+        rebuildNotes();
+      }
+      afterDataChange();
+    } catch (err) {
+      toastError(err);
+      updateAuthUI();
+    }
+  });
+}
+
 // ── 初始化 ────────────────────────────────────────────
 
 async function init() {
   await loadData();
+  if (supabaseConfigured) {
+    await initAuth();
+  }
+  setupAuth();
+  updateAuthUI();
   readURL();
   renderFilters();
   renderBookList();

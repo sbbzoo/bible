@@ -18,6 +18,10 @@
         <button class="tab" data-view="notes" role="tab" aria-selected="false">全部筆記</button>
       </nav>
       <button type="button" id="btn-new-note" class="btn-primary">＋ 新增筆記</button>
+      <div class="auth-box" id="auth-box">
+        <span id="auth-status" class="auth-status">未登入</span>
+        <button type="button" id="btn-auth" class="btn-secondary">登入</button>
+      </div>
     </div>
     <div class="toolbar">
       <div class="search-bar">
@@ -212,6 +216,32 @@
     </div>
   </dialog>
 
+  <!-- 登入 Modal -->
+  <dialog id="auth-modal" class="note-modal note-form-modal">
+    <div class="modal-inner">
+      <button type="button" class="modal-close" id="auth-modal-close" aria-label="關閉">×</button>
+      <h2 class="form-title" id="auth-modal-title">登入</h2>
+      <p class="auth-hint">登入後，筆記／分類／標籤會同步到 Supabase 雲端。</p>
+      <form id="auth-form" class="note-form">
+        <label class="form-field">
+          <span>Email</span>
+          <input type="email" id="auth-email" required placeholder="you@example.com" autocomplete="username" />
+        </label>
+        <label class="form-field">
+          <span>密碼（至少 6 字）</span>
+          <input type="password" id="auth-password" required minlength="6" placeholder="••••••••" autocomplete="current-password" />
+        </label>
+        <p id="auth-error" class="form-error" hidden></p>
+        <p id="auth-info" class="storage-hint" hidden></p>
+        <div class="form-actions">
+          <button type="button" id="auth-signup" class="btn-secondary">註冊</button>
+          <button type="submit" class="btn-primary">登入</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <script src="js/config.js"></script>
   <script src="js/app.js" type="module"></script>
 </body>
 </html>

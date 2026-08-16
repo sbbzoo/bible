@@ -699,9 +699,45 @@ body {
   white-space: nowrap;
 }
 
-.btn-primary:hover {
-  background: var(--accent-light);
+.auth-box {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-left: auto;
 }
+
+.auth-status {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  max-width: 10rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.auth-status.online {
+  color: var(--accent);
+}
+
+.auth-hint {
+  margin: 0 0 1rem;
+  font-size: 0.88rem;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+.header-inner .btn-primary {
+  margin-left: 0;
+}
+
+@media (max-width: 800px) {
+  .auth-box {
+    margin-left: 0;
+    width: 100%;
+    justify-content: flex-end;
+  }
+}
+
 
 .btn-secondary {
   border: 1px solid var(--border);
