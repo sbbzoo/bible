@@ -8,7 +8,6 @@ import {
   initAuth,
   onAuthChange,
   signIn,
-  signUp,
   signOut,
   requestPasswordReset,
   updatePassword,
@@ -1334,7 +1333,6 @@ function setAuthMode(mode) {
   const emailInput = $("#auth-email");
   const passLabel = $("#auth-password-label");
   const submit = $("#auth-submit");
-  const signup = $("#auth-signup");
   const forgot = $("#auth-forgot");
 
   $("#auth-error").hidden = true;
@@ -1350,24 +1348,22 @@ function setAuthMode(mode) {
 
   if (mode === "login") {
     title.textContent = "登入";
-    hint.textContent = "登入後，筆記／分類／標籤會同步到 Supabase 雲端。";
+    hint.textContent = "登入後，筆記／分類／標籤會同步到雲端。";
     setVisible(emailField, emailInput, true, true);
     setVisible(passField, passInput, true, true);
     setVisible(pass2Field, pass2Input, false);
     passLabel.textContent = "密碼（至少 6 字）";
     passInput.autocomplete = "current-password";
     submit.textContent = "登入";
-    signup.hidden = false;
     forgot.hidden = false;
     forgot.textContent = "忘記密碼";
   } else if (mode === "forgot") {
     title.textContent = "忘記密碼";
-    hint.textContent = "輸入註冊 Email，我們會寄重設密碼連結到你的信箱。";
+    hint.textContent = "輸入帳號 Email，我們會寄重設密碼連結到你的信箱。";
     setVisible(emailField, emailInput, true, true);
     setVisible(passField, passInput, false);
     setVisible(pass2Field, pass2Input, false);
     submit.textContent = "寄出重設信";
-    signup.hidden = true;
     forgot.hidden = false;
     forgot.textContent = "返回登入";
   } else if (mode === "reset") {
@@ -1379,7 +1375,6 @@ function setAuthMode(mode) {
     passLabel.textContent = "新密碼（至少 6 字）";
     passInput.autocomplete = "new-password";
     submit.textContent = "儲存新密碼";
-    signup.hidden = true;
     forgot.hidden = true;
   } else if (mode === "change") {
     title.textContent = "更改密碼";
@@ -1390,7 +1385,6 @@ function setAuthMode(mode) {
     passLabel.textContent = "新密碼（至少 6 字）";
     passInput.autocomplete = "new-password";
     submit.textContent = "更新密碼";
-    signup.hidden = true;
     forgot.hidden = true;
   }
 }
@@ -1502,34 +1496,6 @@ function setupAuth() {
       }
     } catch (err) {
       errEl.textContent = err.message || "操作失敗";
-      errEl.hidden = false;
-    }
-  });
-
-  $("#auth-signup")?.addEventListener("click", async () => {
-    if (authMode !== "login") return;
-    const errEl = $("#auth-error");
-    const infoEl = $("#auth-info");
-    errEl.hidden = true;
-    infoEl.hidden = true;
-    const email = $("#auth-email").value.trim();
-    const password = $("#auth-password").value;
-    if (!email || password.length < 6) {
-      errEl.textContent = "請填寫 Email，密碼至少 6 字";
-      errEl.hidden = false;
-      return;
-    }
-    try {
-      const data = await signUp(email, password);
-      if (data.session) {
-        modal.close();
-      } else {
-        infoEl.textContent =
-          "註冊成功。若專案有開啟 Email 確認，請先到信箱點連結，再回來登入。也可在 Supabase → Authentication → Providers → Email 關閉 Confirm email。";
-        infoEl.hidden = false;
-      }
-    } catch (err) {
-      errEl.textContent = err.message || "註冊失敗";
       errEl.hidden = false;
     }
   });
