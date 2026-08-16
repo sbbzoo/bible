@@ -950,8 +950,22 @@ body {
 .form-actions {
   display: flex;
   justify-content: flex-end;
+  align-items: center;
   gap: 0.5rem;
   margin-top: 0.25rem;
+  flex-wrap: wrap;
+}
+
+.form-actions-spacer {
+  flex: 1;
+}
+
+.auth-forgot-btn {
+  margin-right: auto;
+}
+
+#btn-change-password {
+  font-size: 0.8rem;
 }
 
 .storage-hint {

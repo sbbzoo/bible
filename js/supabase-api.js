@@ -7,7 +7,13 @@ const cfg = window.SUPABASE_CONFIG || {};
 export const supabaseConfigured = Boolean(cfg.url && cfg.anonKey && !cfg.anonKey.includes("PASTE_"));
 
 export const supabase = supabaseConfigured
-  ? createClient(cfg.url, cfg.anonKey)
+  ? createClient(cfg.url, cfg.anonKey, {
+      auth: {
+        detectSessionInUrl: true,
+        persistSession: true,
+        autoRefreshToken: true,
+      },
+    })
   : null;
 
 export function getSessionUser() {
@@ -16,10 +22,15 @@ export function getSessionUser() {
 
 let stateUser = null;
 let authListeners = [];
+let recoveryListeners = [];
 
 export function onAuthChange(fn) {
   authListeners.push(fn);
   fn(stateUser);
+}
+
+export function onPasswordRecovery(fn) {
+  recoveryListeners.push(fn);
 }
 
 function emitAuth() {
@@ -31,9 +42,12 @@ export async function initAuth() {
   const { data } = await supabase.auth.getSession();
   stateUser = data.session?.user ?? null;
   emitAuth();
-  supabase.auth.onAuthStateChange((_event, session) => {
+  supabase.auth.onAuthStateChange((event, session) => {
     stateUser = session?.user ?? null;
     emitAuth();
+    if (event === "PASSWORD_RECOVERY") {
+      recoveryListeners.forEach((fn) => fn());
+    }
   });
   return stateUser;
 }
@@ -59,6 +73,28 @@ export async function signOut() {
   if (error) throw error;
   stateUser = null;
   emitAuth();
+}
+
+function authRedirectTo() {
+  const url = new URL(window.location.href);
+  url.hash = "";
+  url.search = "";
+  return url.toString().replace(/\/$/, "") || window.location.origin;
+}
+
+/** 寄出重設密碼郵件 */
+export async function requestPasswordReset(email) {
+  const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    redirectTo: authRedirectTo(),
+  });
+  if (error) throw error;
+}
+
+/** 登入後或重設連結進入後，更新密碼 */
+export async function updatePassword(newPassword) {
+  const { data, error } = await supabase.auth.updateUser({ password: newPassword });
+  if (error) throw error;
+  return data;
 }
 
 function requireUser() {

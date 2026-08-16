@@ -10,6 +10,9 @@ import {
   signIn,
   signUp,
   signOut,
+  requestPasswordReset,
+  updatePassword,
+  onPasswordRecovery,
   fetchCloudCategories,
   fetchCloudTags,
   fetchCloudNotes,
@@ -1341,14 +1344,111 @@ function readURL() {
 
 // ── 登入 UI ───────────────────────────────────────────
 
+/** @type {"login"|"forgot"|"reset"|"change"} */
+let authMode = "login";
+
+function setAuthMode(mode) {
+  authMode = mode;
+  const title = $("#auth-modal-title");
+  const hint = $("#auth-hint");
+  const emailField = $("#auth-email-field");
+  const passField = $("#auth-password-field");
+  const pass2Field = $("#auth-password2-field");
+  const passInput = $("#auth-password");
+  const pass2Input = $("#auth-password2");
+  const emailInput = $("#auth-email");
+  const passLabel = $("#auth-password-label");
+  const submit = $("#auth-submit");
+  const signup = $("#auth-signup");
+  const forgot = $("#auth-forgot");
+
+  $("#auth-error").hidden = true;
+  $("#auth-info").hidden = true;
+
+  if (mode === "login") {
+    title.textContent = "登入";
+    hint.textContent = "登入後，筆記／分類／標籤會同步到 Supabase 雲端。";
+    emailField.hidden = false;
+    passField.hidden = false;
+    pass2Field.hidden = true;
+    emailInput.required = true;
+    passInput.required = true;
+    pass2Input.required = false;
+    passLabel.textContent = "密碼（至少 6 字）";
+    passInput.autocomplete = "current-password";
+    submit.textContent = "登入";
+    signup.hidden = false;
+    forgot.hidden = false;
+    forgot.textContent = "忘記密碼";
+  } else if (mode === "forgot") {
+    title.textContent = "忘記密碼";
+    hint.textContent = "輸入註冊 Email，我們會寄重設密碼連結到你的信箱。";
+    emailField.hidden = false;
+    passField.hidden = true;
+    pass2Field.hidden = true;
+    emailInput.required = true;
+    passInput.required = false;
+    pass2Input.required = false;
+    submit.textContent = "寄出重設信";
+    signup.hidden = true;
+    forgot.hidden = false;
+    forgot.textContent = "返回登入";
+  } else if (mode === "reset") {
+    title.textContent = "設定新密碼";
+    hint.textContent = "請輸入新密碼（至少 6 字）以完成重設。";
+    emailField.hidden = true;
+    passField.hidden = false;
+    pass2Field.hidden = false;
+    emailInput.required = false;
+    passInput.required = true;
+    pass2Input.required = true;
+    passLabel.textContent = "新密碼（至少 6 字）";
+    passInput.autocomplete = "new-password";
+    submit.textContent = "儲存新密碼";
+    signup.hidden = true;
+    forgot.hidden = true;
+  } else if (mode === "change") {
+    title.textContent = "更改密碼";
+    hint.textContent = "登入狀態下直接設定新密碼。";
+    emailField.hidden = true;
+    passField.hidden = false;
+    pass2Field.hidden = false;
+    emailInput.required = false;
+    passInput.required = true;
+    pass2Input.required = true;
+    passLabel.textContent = "新密碼（至少 6 字）";
+    passInput.autocomplete = "new-password";
+    submit.textContent = "更新密碼";
+    signup.hidden = true;
+    forgot.hidden = true;
+  }
+}
+
+function openAuthModal(mode = "login") {
+  setAuthMode(mode);
+  if (mode === "login" || mode === "forgot") {
+    $("#auth-email").value = $("#auth-email").value || "";
+    $("#auth-password").value = "";
+    $("#auth-password2").value = "";
+  } else {
+    $("#auth-password").value = "";
+    $("#auth-password2").value = "";
+  }
+  $("#auth-modal").showModal();
+  if (mode === "forgot" || mode === "login") $("#auth-email").focus();
+  else $("#auth-password").focus();
+}
+
 function updateAuthUI() {
   const status = $("#auth-status");
   const btn = $("#btn-auth");
+  const changeBtn = $("#btn-change-password");
   if (!status || !btn) return;
   if (!supabaseConfigured) {
     status.textContent = "未設定雲端";
     status.classList.remove("online");
     btn.hidden = true;
+    if (changeBtn) changeBtn.hidden = true;
     return;
   }
   if (state.user) {
@@ -1356,11 +1456,13 @@ function updateAuthUI() {
     status.classList.add("online");
     status.title = "資料同步至 Supabase";
     btn.textContent = "登出";
+    if (changeBtn) changeBtn.hidden = false;
   } else {
     status.textContent = "本機模式";
     status.classList.remove("online");
     status.title = "登入後可同步到雲端";
     btn.textContent = "登入";
+    if (changeBtn) changeBtn.hidden = true;
   }
 }
 
@@ -1378,16 +1480,22 @@ function setupAuth() {
       }
       return;
     }
-    $("#auth-error").hidden = true;
-    $("#auth-info").hidden = true;
-    $("#auth-email").value = "";
-    $("#auth-password").value = "";
-    modal.showModal();
+    openAuthModal("login");
+  });
+
+  $("#btn-change-password")?.addEventListener("click", () => {
+    if (!state.user) return;
+    openAuthModal("change");
   });
 
   $("#auth-modal-close")?.addEventListener("click", () => modal.close());
   modal.addEventListener("click", (e) => {
     if (e.target === modal) modal.close();
+  });
+
+  $("#auth-forgot")?.addEventListener("click", () => {
+    if (authMode === "forgot") openAuthModal("login");
+    else openAuthModal("forgot");
   });
 
   $("#auth-form")?.addEventListener("submit", async (e) => {
@@ -1398,16 +1506,37 @@ function setupAuth() {
     infoEl.hidden = true;
     const email = $("#auth-email").value.trim();
     const password = $("#auth-password").value;
+    const password2 = $("#auth-password2").value;
+
     try {
-      await signIn(email, password);
-      modal.close();
+      if (authMode === "login") {
+        await signIn(email, password);
+        modal.close();
+      } else if (authMode === "forgot") {
+        if (!email) throw new Error("請填寫 Email");
+        await requestPasswordReset(email);
+        infoEl.textContent =
+          "若此 Email 已註冊，重設連結已寄出。請到信箱點擊連結後設定新密碼。（也請檢查垃圾郵件）";
+        infoEl.hidden = false;
+      } else if (authMode === "reset" || authMode === "change") {
+        if (password.length < 6) throw new Error("密碼至少 6 字");
+        if (password !== password2) throw new Error("兩次輸入的密碼不一致");
+        await updatePassword(password);
+        modal.close();
+        alert("密碼已更新");
+        // 清掉網址上的 recovery hash
+        if (location.hash) {
+          history.replaceState(null, "", location.pathname + location.search);
+        }
+      }
     } catch (err) {
-      errEl.textContent = err.message || "登入失敗";
+      errEl.textContent = err.message || "操作失敗";
       errEl.hidden = false;
     }
   });
 
   $("#auth-signup")?.addEventListener("click", async () => {
+    if (authMode !== "login") return;
     const errEl = $("#auth-error");
     const infoEl = $("#auth-info");
     errEl.hidden = true;
@@ -1432,6 +1561,10 @@ function setupAuth() {
       errEl.textContent = err.message || "註冊失敗";
       errEl.hidden = false;
     }
+  });
+
+  onPasswordRecovery(() => {
+    openAuthModal("reset");
   });
 
   onAuthChange(async (user) => {
