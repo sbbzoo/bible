@@ -1365,15 +1365,20 @@ function setAuthMode(mode) {
   $("#auth-error").hidden = true;
   $("#auth-info").hidden = true;
 
+  // disabled 的欄位不會被 HTML 表單驗證，避免「確認密碼」干擾登入
+  const setVisible = (field, input, visible, required = false) => {
+    field.hidden = !visible;
+    input.disabled = !visible;
+    input.required = visible && required;
+    if (!visible) input.value = "";
+  };
+
   if (mode === "login") {
     title.textContent = "登入";
     hint.textContent = "登入後，筆記／分類／標籤會同步到 Supabase 雲端。";
-    emailField.hidden = false;
-    passField.hidden = false;
-    pass2Field.hidden = true;
-    emailInput.required = true;
-    passInput.required = true;
-    pass2Input.required = false;
+    setVisible(emailField, emailInput, true, true);
+    setVisible(passField, passInput, true, true);
+    setVisible(pass2Field, pass2Input, false);
     passLabel.textContent = "密碼（至少 6 字）";
     passInput.autocomplete = "current-password";
     submit.textContent = "登入";
@@ -1383,12 +1388,9 @@ function setAuthMode(mode) {
   } else if (mode === "forgot") {
     title.textContent = "忘記密碼";
     hint.textContent = "輸入註冊 Email，我們會寄重設密碼連結到你的信箱。";
-    emailField.hidden = false;
-    passField.hidden = true;
-    pass2Field.hidden = true;
-    emailInput.required = true;
-    passInput.required = false;
-    pass2Input.required = false;
+    setVisible(emailField, emailInput, true, true);
+    setVisible(passField, passInput, false);
+    setVisible(pass2Field, pass2Input, false);
     submit.textContent = "寄出重設信";
     signup.hidden = true;
     forgot.hidden = false;
@@ -1396,12 +1398,9 @@ function setAuthMode(mode) {
   } else if (mode === "reset") {
     title.textContent = "設定新密碼";
     hint.textContent = "請輸入新密碼（至少 6 字）以完成重設。";
-    emailField.hidden = true;
-    passField.hidden = false;
-    pass2Field.hidden = false;
-    emailInput.required = false;
-    passInput.required = true;
-    pass2Input.required = true;
+    setVisible(emailField, emailInput, false);
+    setVisible(passField, passInput, true, true);
+    setVisible(pass2Field, pass2Input, true, true);
     passLabel.textContent = "新密碼（至少 6 字）";
     passInput.autocomplete = "new-password";
     submit.textContent = "儲存新密碼";
@@ -1410,12 +1409,9 @@ function setAuthMode(mode) {
   } else if (mode === "change") {
     title.textContent = "更改密碼";
     hint.textContent = "登入狀態下直接設定新密碼。";
-    emailField.hidden = true;
-    passField.hidden = false;
-    pass2Field.hidden = false;
-    emailInput.required = false;
-    passInput.required = true;
-    pass2Input.required = true;
+    setVisible(emailField, emailInput, false);
+    setVisible(passField, passInput, true, true);
+    setVisible(pass2Field, pass2Input, true, true);
     passLabel.textContent = "新密碼（至少 6 字）";
     passInput.autocomplete = "new-password";
     submit.textContent = "更新密碼";
