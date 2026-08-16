@@ -2,13 +2,11 @@
   "categories": [
     {
       "id": "sermon",
-      "name": "講道",
-      "color": "#A0522D"
+      "name": "講道"
     },
     {
       "id": "study",
-      "name": "查經",
-      "color": "#4A6FA5"
+      "name": "查經"
     }
   ],
   "notes": []

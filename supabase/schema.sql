@@ -6,7 +6,7 @@ create table if not exists public.categories (
   id text primary key,
   user_id uuid not null references auth.users (id) on delete cascade,
   name text not null,
-  color text not null default '#6B8E6B',
+  color text not null default '#8b7355',
   created_at timestamptz not null default now(),
   unique (user_id, name)
 );
@@ -16,7 +16,7 @@ create table if not exists public.tags (
   id text primary key,
   user_id uuid not null references auth.users (id) on delete cascade,
   name text not null,
-  color text not null default '#4A6FA5',
+  color text not null default '#8b7355',
   created_at timestamptz not null default now(),
   unique (user_id, name)
 );

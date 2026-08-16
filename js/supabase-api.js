@@ -195,7 +195,7 @@ export async function upsertCloudEntity(kind, entity) {
     id: entity.id,
     user_id: user.id,
     name: entity.name,
-    color: entity.color,
+    color: entity.color || "#8b7355",
   });
   if (error) throw error;
 }

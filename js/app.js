@@ -24,10 +24,8 @@ import {
 } from "./supabase-api.js";
 
 const STORAGE_KEY = "bible-notes-v1";
-const TAG_COLORS = [
-  "#6B8E6B", "#4A6FA5", "#8B6914", "#7B5EA7", "#A0522D",
-  "#5F7A6A", "#6A5F4D", "#3D6B8C", "#8C5E4A", "#5A6B7A",
-];
+/** DB 欄位仍有 color（NOT NULL），寫入時用固定值，介面不再使用 */
+const ENTITY_COLOR = "#8b7355";
 
 const state = {
   books: [],
@@ -204,7 +202,7 @@ async function ensureSeedCategoriesInCloud() {
   if (state.cloudCategories.length > 0) return;
   // 首次登入：把預設分類寫入雲端
   for (const cat of state.seedCategories) {
-    await upsertCloudEntity("category", cat);
+    await upsertCloudEntity("category", { ...cat, color: ENTITY_COLOR });
   }
   state.cloudCategories = await fetchCloudCategories();
   rebuildTaxonomy();
@@ -661,7 +659,7 @@ function renderMetaTags(note) {
     .map((c) => {
       const info = getCategoryInfo(c);
       if (!info) return "";
-      return `<span class="tag" style="background:${info.color}">${escapeHtml(info.name)}</span>`;
+      return `<span class="tag tag-category">${escapeHtml(info.name)}</span>`;
     })
     .join("");
 
@@ -669,7 +667,7 @@ function renderMetaTags(note) {
     .map((id) => {
       const info = getTagInfo(id);
       if (!info) return "";
-      return `<span class="tag keyword-tag" style="border-color:${info.color};color:${info.color}">${escapeHtml(info.name)}</span>`;
+      return `<span class="tag tag-label">${escapeHtml(info.name)}</span>`;
     })
     .join("");
 
@@ -820,26 +818,14 @@ function updateChipStyles(kind) {
   const chipClass = kind === "category" ? ".category-chip" : ".tag-chip";
   const dataAttr = kind === "category" ? "category" : "tag";
   const activeSet = kind === "category" ? state.activeCategories : state.activeTags;
-  const getInfo = kind === "category" ? getCategoryInfo : getTagInfo;
 
   $$(chipClass).forEach((chip) => {
     const id = chip.dataset[dataAttr];
     if (!id) {
       chip.classList.toggle("active", activeSet.size === 0);
-      chip.style.background = "";
-      chip.style.color = "";
       return;
     }
-    const active = activeSet.has(id);
-    chip.classList.toggle("active", active);
-    const info = getInfo(id);
-    if (active && info) {
-      chip.style.background = info.color;
-      chip.style.color = "white";
-    } else {
-      chip.style.background = "";
-      chip.style.color = "";
-    }
+    chip.classList.toggle("active", activeSet.has(id));
   });
 }
 
@@ -927,7 +913,7 @@ function populateFormCheckboxes(containerId, items, selected, nameAttr) {
       (item) => `
       <label>
         <input type="checkbox" name="${nameAttr}" value="${item.id}" ${selected.includes(item.id) ? "checked" : ""} />
-        <span style="color:${item.color}">●</span> ${escapeHtml(item.name)}
+        ${escapeHtml(item.name)}
       </label>`
     )
     .join("");
@@ -959,9 +945,7 @@ function refreshFormTaxonomy(kind, newlySelectedId = null) {
 async function addInlineEntity(kind) {
   const isCat = kind === "category";
   const nameInput = $(isCat ? "#inline-cat-name" : "#inline-tag-name");
-  const colorInput = $(isCat ? "#inline-cat-color" : "#inline-tag-color");
   const name = nameInput.value.trim();
-  const color = colorInput.value;
   const errEl = $("#form-error");
 
   if (!name) {
@@ -981,14 +965,13 @@ async function addInlineEntity(kind) {
   const entity = {
     id: uid(isCat ? "cat" : "tag"),
     name,
-    color,
+    color: ENTITY_COLOR,
   };
   try {
     await saveEntity(kind, entity);
     nameInput.value = "";
     errEl.hidden = true;
     refreshFormTaxonomy(kind, entity.id);
-    colorInput.value = TAG_COLORS[list.length % TAG_COLORS.length];
   } catch (err) {
     errEl.textContent = err.message || "新增失敗";
     errEl.hidden = false;
@@ -1029,10 +1012,6 @@ function openNoteForm(note = null, defaults = {}) {
   $("#form-date").value = note?.createdAt || defaults.createdAt || todayISO();
   $("#inline-cat-name").value = "";
   $("#inline-tag-name").value = "";
-  $("#inline-cat-color").value =
-    TAG_COLORS[state.categories.length % TAG_COLORS.length];
-  $("#inline-tag-color").value =
-    TAG_COLORS[state.tags.length % TAG_COLORS.length];
 
   populateFormCheckboxes(
     "#form-categories",
@@ -1184,7 +1163,6 @@ function renderManageList() {
     .map(
       (item) => `
       <div class="manage-item" data-id="${item.id}">
-        <span class="manage-swatch" style="background:${item.color}"></span>
         <span class="manage-item-name">${escapeHtml(item.name)}</span>
         <div class="manage-item-actions">
           <button type="button" class="btn-secondary btn-edit-meta">編輯</button>
@@ -1225,7 +1203,6 @@ function openMetaForm(kind, entity = null) {
       ? "新增分類"
       : "新增標籤";
   $("#meta-form-name").value = entity?.name || "";
-  $("#meta-form-color").value = entity?.color || TAG_COLORS[state.tags.length % TAG_COLORS.length];
   $("#meta-form-error").hidden = true;
   $("#meta-form-error").textContent = "";
   $("#meta-form-modal").showModal();
@@ -1256,7 +1233,6 @@ function setupManageForms() {
     try {
       const kind = $("#meta-form-kind").value;
       const name = $("#meta-form-name").value.trim();
-      const color = $("#meta-form-color").value;
       if (!name) throw new Error("請填寫名稱");
 
       const list = kind === "category" ? state.categories : state.tags;
@@ -1268,7 +1244,7 @@ function setupManageForms() {
       const entity = {
         id: state.editingMetaId || uid(kind === "category" ? "cat" : "tag"),
         name,
-        color,
+        color: ENTITY_COLOR,
       };
       await saveEntity(kind, entity);
       closeMetaForm();

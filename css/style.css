@@ -219,7 +219,8 @@ body {
 .category-chip.active,
 .tag-chip.active {
   color: white;
-  border-color: transparent;
+  background: var(--accent);
+  border-color: var(--accent);
   font-weight: 500;
 }
 
@@ -245,13 +246,6 @@ body {
   background: var(--bg);
 }
 
-.manage-swatch {
-  width: 0.85rem;
-  height: 0.85rem;
-  border-radius: 50%;
-  flex-shrink: 0;
-}
-
 .manage-item-name {
   flex: 1;
   font-size: 0.92rem;
@@ -267,13 +261,6 @@ body {
 .manage-item-actions .btn-danger {
   padding: 0.3rem 0.55rem;
   font-size: 0.78rem;
-}
-
-#meta-form-color {
-  width: 3.5rem;
-  height: 2.2rem;
-  padding: 0.15rem;
-  cursor: pointer;
 }
 
 /* Layout */
@@ -560,8 +547,18 @@ body {
   font-size: 0.72rem;
   padding: 0.12rem 0.45rem;
   border-radius: 999px;
-  color: white;
   font-weight: 500;
+}
+
+.tag-category {
+  background: var(--accent);
+  color: white;
+}
+
+.tag-label {
+  background: var(--bg);
+  color: var(--text-muted);
+  border: 1px solid var(--border);
 }
 
 .keyword-tag {
@@ -931,16 +928,6 @@ body {
 .inline-add input[type="text"]:focus {
   outline: none;
   border-color: var(--accent-light);
-}
-
-.inline-add input[type="color"] {
-  width: 2.2rem;
-  height: 2rem;
-  padding: 0.1rem;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--bg-card);
-  cursor: pointer;
 }
 
 .inline-add .btn-secondary {
