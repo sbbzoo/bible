@@ -156,9 +156,8 @@ function mergeEntities(seedList, entityStore) {
 
 function rebuildTaxonomy() {
   if (isCloudMode()) {
-    const map = new Map(state.seedCategories.map((c) => [c.id, { ...c }]));
-    for (const c of state.cloudCategories) map.set(c.id, { ...c });
-    state.categories = [...map.values()];
+    // 雲端模式以 Supabase 為準，唔再合併 seed（否則刪咗預設分類會彈返嚟）
+    state.categories = state.cloudCategories.map((c) => ({ ...c }));
     state.tags = state.cloudTags.map((t) => ({ ...t }));
     return;
   }
