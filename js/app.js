@@ -443,6 +443,21 @@ function formatRef(ref) {
   return `${name} ${ref.chapter}章`;
 }
 
+function bookOrderIndex(bookId) {
+  const idx = state.books.findIndex((b) => b.id === bookId);
+  return idx >= 0 ? idx : 9999;
+}
+
+function sortReferences(refs) {
+  return [...(refs || [])].sort((a, b) => {
+    const byBook = bookOrderIndex(a.book) - bookOrderIndex(b.book);
+    if (byBook !== 0) return byBook;
+    const byChapter = (a.chapter || 0) - (b.chapter || 0);
+    if (byChapter !== 0) return byChapter;
+    return (a.verseStart ?? 0) - (b.verseStart ?? 0);
+  });
+}
+
 function noteMatchesChapter(note, bookId, chapter) {
   return note.references.some(
     (r) => r.book === bookId && r.chapter === chapter
@@ -684,7 +699,7 @@ function createNoteCard(note, { openInPanel = false } = {}) {
   card.className = "note-card";
   card.dataset.id = note.id;
   const { cats, tags } = renderMetaTags(note);
-  const refs = note.references.map((r) => formatRef(r)).join(" · ");
+  const refs = sortReferences(note.references).map((r) => formatRef(r)).join(" · ");
 
   card.innerHTML = `
     <h3>${escapeHtml(note.title)}</h3>
@@ -742,7 +757,7 @@ function showNoteDetailInPanel(note) {
   }
 
   const { cats, tags } = renderMetaTags(note);
-  const refs = note.references
+  const refs = sortReferences(note.references)
     .map(
       (r) =>
         `<button type="button" class="ref-link" data-book="${r.book}" data-chapter="${r.chapter}">${escapeHtml(formatRef(r))}</button>`
@@ -950,7 +965,7 @@ function openNoteModal(note) {
   const content = $("#modal-content");
   const { cats, tags } = renderMetaTags(note);
 
-  const refs = note.references
+  const refs = sortReferences(note.references)
     .map(
       (r) =>
         `<button type="button" class="ref-link" data-book="${r.book}" data-chapter="${r.chapter}">${escapeHtml(formatRef(r))}</button>`
@@ -1117,7 +1132,7 @@ function collectFormReferences() {
     });
   }
   if (!references.length) throw new Error("請至少新增一段經文");
-  return references;
+  return sortReferences(references);
 }
 
 function populateFormCheckboxes(containerId, items, selected, nameAttr) {
@@ -1203,7 +1218,7 @@ function openNoteForm(note = null, defaults = {}) {
   $("#form-error").textContent = "";
 
   const refs = note?.references?.length
-    ? note.references
+    ? sortReferences(note.references)
     : defaults.book
       ? [
           {
