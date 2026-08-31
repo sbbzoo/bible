@@ -135,24 +135,8 @@
 
         <fieldset class="form-fieldset">
           <legend>經文引用</legend>
-          <div class="form-row">
-            <label class="form-field grow">
-              <span>書卷</span>
-              <select id="form-book" required></select>
-            </label>
-            <label class="form-field">
-              <span>章</span>
-              <input type="number" id="form-chapter" required min="1" max="150" />
-            </label>
-            <label class="form-field">
-              <span>節起</span>
-              <input type="number" id="form-verse-start" min="1" max="176" placeholder="可空" />
-            </label>
-            <label class="form-field">
-              <span>節迄</span>
-              <input type="number" id="form-verse-end" min="1" max="176" placeholder="可空" />
-            </label>
-          </div>
+          <div id="form-references-list" class="form-references-list"></div>
+          <button type="button" id="btn-add-reference" class="btn-secondary btn-add-ref">＋ 新增經文</button>
         </fieldset>
 
         <fieldset class="form-fieldset">

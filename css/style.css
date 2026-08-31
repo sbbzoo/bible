@@ -993,6 +993,45 @@ body {
   width: 4.5rem;
 }
 
+.form-references-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.form-ref-row .form-row {
+  align-items: flex-end;
+}
+
+.btn-remove-ref {
+  flex: 0 0 auto;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text-muted);
+  font-size: 1.1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.btn-remove-ref:hover:not(:disabled) {
+  color: #a33;
+  border-color: #c88;
+}
+
+.btn-remove-ref:disabled,
+.btn-remove-ref[hidden] {
+  display: none;
+}
+
+.btn-add-ref {
+  margin-top: 0.65rem;
+  width: 100%;
+}
+
 .form-checkboxes {
   display: flex;
   flex-wrap: wrap;

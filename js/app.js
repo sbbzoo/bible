@@ -1001,14 +1001,123 @@ function openNoteModal(note) {
 
 // ── Modal：筆記表單 ───────────────────────────────────
 
-function populateFormBookSelect() {
-  const select = $("#form-book");
-  select.innerHTML = state.books
+function bookOptionsHtml(selectedId) {
+  return state.books
     .map(
       (b) =>
-        `<option value="${b.id}">${escapeHtml(b.name)}（${escapeHtml(b.abbr)}）</option>`
+        `<option value="${b.id}"${b.id === selectedId ? " selected" : ""}>${escapeHtml(b.name)}（${escapeHtml(b.abbr)}）</option>`
     )
     .join("");
+}
+
+function syncRefRowChapterMax(row) {
+  const bookSelect = row.querySelector(".ref-book");
+  const chapterInput = row.querySelector(".ref-chapter");
+  const book = getBook(bookSelect.value);
+  if (book) {
+    chapterInput.max = book.chapters;
+    if (parseInt(chapterInput.value, 10) > book.chapters) {
+      chapterInput.value = book.chapters;
+    }
+  }
+}
+
+function createRefRow(ref = {}) {
+  const row = document.createElement("div");
+  row.className = "form-ref-row";
+  const bookId = ref.book || state.currentBook || state.books[0]?.id;
+  const chapter = ref.chapter || state.currentChapter || 1;
+  row.innerHTML = `
+    <div class="form-row">
+      <label class="form-field grow">
+        <span>書卷</span>
+        <select class="ref-book" required>${bookOptionsHtml(bookId)}</select>
+      </label>
+      <label class="form-field">
+        <span>章</span>
+        <input type="number" class="ref-chapter" required min="1" max="150" value="${chapter}" />
+      </label>
+      <label class="form-field">
+        <span>節起</span>
+        <input type="number" class="ref-verse-start" min="1" max="176" placeholder="可空" value="${ref.verseStart || ""}" />
+      </label>
+      <label class="form-field">
+        <span>節迄</span>
+        <input type="number" class="ref-verse-end" min="1" max="176" placeholder="可空" value="${ref.verseEnd || ""}" />
+      </label>
+      <button type="button" class="btn-remove-ref" title="移除此段經文" aria-label="移除此段經文">×</button>
+    </div>
+  `;
+  row.querySelector(".ref-book").addEventListener("change", () => syncRefRowChapterMax(row));
+  row.querySelector(".btn-remove-ref").addEventListener("click", () => {
+    const list = $("#form-references-list");
+    if (list.children.length <= 1) return;
+    row.remove();
+    updateRemoveRefButtons();
+  });
+  syncRefRowChapterMax(row);
+  return row;
+}
+
+function updateRemoveRefButtons() {
+  const rows = $$("#form-references-list .form-ref-row");
+  rows.forEach((row) => {
+    const btn = row.querySelector(".btn-remove-ref");
+    btn.disabled = rows.length <= 1;
+    btn.hidden = rows.length <= 1;
+  });
+}
+
+function renderFormReferences(refs) {
+  const list = $("#form-references-list");
+  list.innerHTML = "";
+  const items = refs?.length ? refs : [{}];
+  items.forEach((ref) => list.appendChild(createRefRow(ref)));
+  updateRemoveRefButtons();
+}
+
+function addFormReference(defaults = {}) {
+  $("#form-references-list").appendChild(createRefRow(defaults));
+  updateRemoveRefButtons();
+}
+
+function collectFormReferences() {
+  const rows = $$("#form-references-list .form-ref-row");
+  const references = [];
+  for (let i = 0; i < rows.length; i++) {
+    const row = rows[i];
+    const bookId = row.querySelector(".ref-book").value;
+    const chapter = parseInt(row.querySelector(".ref-chapter").value, 10);
+    const verseStartRaw = row.querySelector(".ref-verse-start").value;
+    const verseEndRaw = row.querySelector(".ref-verse-end").value;
+
+    if (!bookId || !getBook(bookId)) {
+      throw new Error(`第 ${i + 1} 段：請選擇書卷`);
+    }
+    if (!chapter || chapter < 1) {
+      throw new Error(`第 ${i + 1} 段：請填寫正確章節`);
+    }
+    const book = getBook(bookId);
+    if (chapter > book.chapters) {
+      throw new Error(`第 ${i + 1} 段：${book.name} 只有 ${book.chapters} 章`);
+    }
+
+    let verseStart = verseStartRaw ? parseInt(verseStartRaw, 10) : null;
+    let verseEnd = verseEndRaw ? parseInt(verseEndRaw, 10) : null;
+    if (verseStart && !verseEnd) verseEnd = verseStart;
+    if (verseEnd && !verseStart) verseStart = verseEnd;
+    if (verseStart && verseEnd && verseEnd < verseStart) {
+      throw new Error(`第 ${i + 1} 段：節迄不可小於節起`);
+    }
+
+    references.push({
+      book: bookId,
+      chapter,
+      ...(verseStart ? { verseStart, verseEnd } : {}),
+    });
+  }
+  if (!references.length) throw new Error("請至少新增一段經文");
+  return references;
 }
 
 function populateFormCheckboxes(containerId, items, selected, nameAttr) {
@@ -1087,37 +1196,38 @@ async function addInlineEntity(kind) {
   }
 }
 
-function syncFormChapterMax() {
-  const book = getBook($("#form-book").value);
-  const chapterInput = $("#form-chapter");
-  if (book) {
-    chapterInput.max = book.chapters;
-    if (parseInt(chapterInput.value, 10) > book.chapters) {
-      chapterInput.value = book.chapters;
-    }
-  }
-}
-
 function openNoteForm(note = null, defaults = {}) {
   state.editingNoteId = note ? note.id : null;
   $("#form-modal-title").textContent = note ? "編輯筆記" : "新增筆記";
   $("#form-error").hidden = true;
   $("#form-error").textContent = "";
 
-  populateFormBookSelect();
-
-  const ref = note?.references?.[0];
-  const bookId =
-    ref?.book || defaults.book || state.currentBook || state.books[0]?.id;
-  const chapter = ref?.chapter || defaults.chapter || state.currentChapter || 1;
+  const refs = note?.references?.length
+    ? note.references
+    : defaults.book
+      ? [
+          {
+            book: defaults.book,
+            chapter: defaults.chapter || state.currentChapter || 1,
+            ...(defaults.verseStart
+              ? { verseStart: defaults.verseStart, verseEnd: defaults.verseEnd }
+              : {}),
+          },
+        ]
+      : [
+          {
+            book: state.currentBook || state.books[0]?.id,
+            chapter: state.currentChapter || 1,
+            ...(defaults.verseStart
+              ? { verseStart: defaults.verseStart, verseEnd: defaults.verseEnd }
+              : {}),
+          },
+        ];
 
   $("#form-note-id").value = note?.id || "";
   $("#form-title").value = note?.title || "";
   $("#form-content").value = note?.content || "";
-  $("#form-book").value = bookId;
-  $("#form-chapter").value = chapter;
-  $("#form-verse-start").value = ref?.verseStart || defaults.verseStart || "";
-  $("#form-verse-end").value = ref?.verseEnd || defaults.verseEnd || "";
+  renderFormReferences(refs);
   $("#form-date").value = note?.createdAt || defaults.createdAt || todayISO();
   $("#inline-cat-name").value = "";
   $("#inline-tag-name").value = "";
@@ -1134,7 +1244,6 @@ function openNoteForm(note = null, defaults = {}) {
     note ? noteTagIds(note) : defaults.tags || [],
     "tag"
   );
-  syncFormChapterMax();
 
   $("#note-form-modal").showModal();
   $("#form-title").focus();
@@ -1148,34 +1257,17 @@ function closeNoteForm() {
 function collectFormNote() {
   const title = $("#form-title").value.trim();
   const content = $("#form-content").value.trim();
-  const bookId = $("#form-book").value;
-  const chapter = parseInt($("#form-chapter").value, 10);
-  const verseStartRaw = $("#form-verse-start").value;
-  const verseEndRaw = $("#form-verse-end").value;
   const date = $("#form-date").value;
   const categories = getCheckedIds("#form-categories", "category");
   const tags = getCheckedIds("#form-tags", "tag");
 
   if (!title) throw new Error("請填寫標題");
   if (!content) throw new Error("請填寫內容");
-  if (!bookId || !getBook(bookId)) throw new Error("請選擇書卷");
-  if (!chapter || chapter < 1) throw new Error("請填寫正確章節");
   if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
     throw new Error("請選擇有效日期");
   }
 
-  const book = getBook(bookId);
-  if (chapter > book.chapters) {
-    throw new Error(`${book.name} 只有 ${book.chapters} 章`);
-  }
-
-  let verseStart = verseStartRaw ? parseInt(verseStartRaw, 10) : null;
-  let verseEnd = verseEndRaw ? parseInt(verseEndRaw, 10) : null;
-  if (verseStart && !verseEnd) verseEnd = verseStart;
-  if (verseEnd && !verseStart) verseStart = verseEnd;
-  if (verseStart && verseEnd && verseEnd < verseStart) {
-    throw new Error("節迄不可小於節起");
-  }
+  const references = collectFormReferences();
 
   const keywords = tags
     .map((id) => getTagInfo(id)?.name)
@@ -1185,13 +1277,7 @@ function collectFormNote() {
     id: state.editingNoteId || uid("note"),
     title,
     content,
-    references: [
-      {
-        book: bookId,
-        chapter,
-        ...(verseStart ? { verseStart, verseEnd } : {}),
-      },
-    ],
+    references,
     categories,
     tags,
     keywords,
@@ -1201,7 +1287,12 @@ function collectFormNote() {
 }
 
 function setupNoteForm() {
-  $("#form-book").addEventListener("change", syncFormChapterMax);
+  $("#btn-add-reference").addEventListener("click", () => {
+    addFormReference({
+      book: state.currentBook || state.books[0]?.id,
+      chapter: state.currentChapter || 1,
+    });
+  });
 
   $("#inline-cat-add").addEventListener("click", () => addInlineEntity("category"));
   $("#inline-tag-add").addEventListener("click", () => addInlineEntity("tag"));

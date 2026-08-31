@@ -33,6 +33,7 @@ create table if not exists public.notes (
   verse_end int,
   category_ids text[] not null default '{}',
   tag_ids text[] not null default '{}',
+  scripture_refs jsonb not null default '[]',
   note_date date not null default current_date,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()

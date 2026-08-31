@@ -97,11 +97,17 @@ function requireUser() {
 // ── 資料轉換 ──────────────────────────────────────────
 
 export function rowToNote(row) {
-  return {
-    id: row.id,
-    title: row.title,
-    content: row.content || "",
-    references: [
+  let references = [];
+  if (Array.isArray(row.scripture_refs) && row.scripture_refs.length) {
+    references = row.scripture_refs.map((r) => ({
+      book: r.book,
+      chapter: r.chapter,
+      ...(r.verseStart
+        ? { verseStart: r.verseStart, verseEnd: r.verseEnd || r.verseStart }
+        : {}),
+    }));
+  } else if (row.book && row.chapter) {
+    references = [
       {
         book: row.book,
         chapter: row.chapter,
@@ -109,7 +115,13 @@ export function rowToNote(row) {
           ? { verseStart: row.verse_start, verseEnd: row.verse_end || row.verse_start }
           : {}),
       },
-    ],
+    ];
+  }
+  return {
+    id: row.id,
+    title: row.title,
+    content: row.content || "",
+    references,
     categories: row.category_ids || [],
     tags: row.tag_ids || [],
     keywords: [],
@@ -118,17 +130,35 @@ export function rowToNote(row) {
   };
 }
 
+function normalizeReferences(refs) {
+  return (refs || [])
+    .map((r) => {
+      const ref = {
+        book: r.book,
+        chapter: parseInt(r.chapter, 10),
+      };
+      if (r.verseStart) {
+        ref.verseStart = parseInt(r.verseStart, 10);
+        ref.verseEnd = parseInt(r.verseEnd || r.verseStart, 10);
+      }
+      return ref;
+    })
+    .filter((r) => r.book && r.chapter >= 1);
+}
+
 export function noteToRow(note, userId) {
-  const ref = note.references?.[0] || {};
+  const references = normalizeReferences(note.references);
+  const ref = references[0] || {};
   return {
     id: note.id,
     user_id: userId,
     title: note.title,
     content: note.content,
-    book: ref.book,
-    chapter: ref.chapter,
+    book: ref.book || "",
+    chapter: ref.chapter || 1,
     verse_start: ref.verseStart ?? null,
     verse_end: ref.verseEnd ?? null,
+    scripture_refs: references,
     category_ids: note.categories || [],
     tag_ids: note.tags || [],
     note_date: note.createdAt,
